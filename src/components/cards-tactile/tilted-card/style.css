@@ -2,6 +2,8 @@
 .tc-wrap {
   position: relative;
   width: min(310px, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
   display: grid;
   place-items: center;
   perspective: var(--tc-persp, 800px);
@@ -10,6 +12,7 @@
 .tc-card {
   position: relative;
   width: min(264px, 100%);
+  box-sizing: border-box;
   aspect-ratio: 1;
   height: auto;
   transform-style: preserve-3d;
@@ -31,6 +34,7 @@
 .tc-face {
   position: absolute;
   inset: 0;
+  box-sizing: border-box;
   border-radius: var(--tc-radius, 18px);
   border: 1px solid #333333;
   backface-visibility: hidden;
@@ -119,6 +123,21 @@
   transform-origin: center;
   transition: opacity 0.16s;
   z-index: 10;
+}
+
+@media (max-width: 440px) {
+  .tc-wrap { padding: 10px; }
+  .tc-card { width: min(236px, 100%); }
+  .tc-face { padding: 16px; }
+  .tc-meta strong { font-size: 16px; }
+  .tc-tracks { gap: 5px; font-size: 11px; }
+}
+@container (max-width: 380px) {
+  .tc-wrap { padding: 10px; }
+  .tc-card { width: min(236px, 100%); }
+  .tc-face { padding: 16px; }
+  .tc-meta strong { font-size: 16px; }
+  .tc-tracks { gap: 5px; font-size: 11px; }
 }
 
 /* Stage light polarity */

@@ -3,6 +3,8 @@
   position: relative;
   padding: 10px;
   width: min(320px, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .vb-ev-cross {
   position: absolute;
@@ -83,6 +85,13 @@
   font: 700 18px/1 var(--font-sans);
   letter-spacing: -0.03em;
   color: #ffffff;
+}
+
+@media (max-width: 400px) {
+  .vb-ev-badge { width: 96px; height: 96px; font-size: 16px; }
+}
+@container (max-width: 360px) {
+  .vb-ev-badge { width: 96px; height: 96px; font-size: 16px; }
 }
 
 /* Stage light polarity */

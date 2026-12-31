@@ -1,12 +1,14 @@
 .vb-shiny {
   display: inline-block;
   padding: 0.08em 0.06em;
-  font-size: clamp(1.65rem, 6.5cqi, 3.1rem);
+  font-size: clamp(1.4rem, 6.5cqi, 3.1rem);
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.12;
   text-align: center;
   max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
   color: transparent;
   -webkit-text-fill-color: transparent;
   background-image:

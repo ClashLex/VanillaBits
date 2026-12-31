@@ -1,15 +1,17 @@
 .vb-roll {
-  font-size: clamp(1.65rem, 6.2cqi, 3rem);
+  font-size: clamp(1.35rem, 6.2cqi, 3rem);
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.18;
   text-align: center;
   max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
   color: var(--ink);
   cursor: pointer;
   user-select: none;
 }
-.vb-roll-word { display: inline-flex; white-space: nowrap; }
+.vb-roll-word { display: inline-flex; white-space: nowrap; max-width: 100%; }
 .vb-roll-ch {
   position: relative;
   display: inline-block;

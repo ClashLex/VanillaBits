@@ -222,6 +222,106 @@ function isExternalFontUrl(urlStr) {
   }
 }
 
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function validateSvgFile(filePath) {
+  const issues = [];
+  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+    return ['file missing'];
+  }
+  const raw = fs.readFileSync(filePath, 'utf8');
+  const trimmed = raw.trim();
+  if (!trimmed) return ['file is empty'];
+
+  if (!/^(?:<\?xml[\s\S]*?\?>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg\b/i.test(trimmed)) {
+    issues.push('must start with <svg (or XML declaration + <svg)');
+  }
+  if (!/<\/svg>(?:\s*<!--[\s\S]*?-->)*$/i.test(trimmed)) {
+    issues.push('must close with </svg>');
+  }
+
+  // Strip XML comments and xmlns namespace declarations before checking external http(s):// refs
+  const withoutComments = trimmed.replace(/<!--[\s\S]*?-->/g, '');
+  const withoutXmlns = withoutComments.replace(/\bxmlns(?::[a-zA-Z0-9_-]+)?\s*=\s*(?:"[^"]*"|'[^']*')/gi, '');
+  const extRefPatterns = [
+    /\b(?:xlink:)?href\s*=\s*["']\s*https?:\/\//i,
+    /\bsrc\s*=\s*["']\s*https?:\/\//i,
+    /url\(\s*['"]?\s*https?:\/\//i,
+    /@import\b[^;]*https?:\/\//i,
+  ];
+  for (const re of extRefPatterns) {
+    if (re.test(withoutXmlns)) {
+      issues.push(`contains external http(s):// reference (${re.source})`);
+      break;
+    }
+  }
+
+  // Basic well-formed XML tag balance check (no external dependencies)
+  const forTagCheck = withoutComments
+    .replace(/<\?xml[\s\S]*?\?>/gi, '')
+    .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '')
+    .replace(/(<style\b[^>]*>)[\s\S]*?(<\/style>)/gi, '$1$2');
+
+  const tagRe = /<(\/?)([a-zA-Z_][\w:.-]*)(?:\s+(?:[^>"'/]|\/(?!>)|"[^"]*"|'[^']*')*)?\s*(\/?)>/g;
+  const stack = [];
+  let rootTag = null;
+  let lastIndex = 0;
+  let match;
+  while ((match = tagRe.exec(forTagCheck)) !== null) {
+    const between = forTagCheck.slice(lastIndex, match.index);
+    if (between.includes('<')) {
+      issues.push('malformed or unescaped < in SVG markup');
+      break;
+    }
+    lastIndex = tagRe.lastIndex;
+    const isClose = match[1] === '/';
+    const tagName = match[2];
+    const isSelfClosing = match[3] === '/';
+
+    if (isClose) {
+      if (stack.length === 0 || stack[stack.length - 1] !== tagName) {
+        issues.push(`mismatched closing tag </${tagName}>`);
+        break;
+      }
+      stack.pop();
+    } else {
+      if (!rootTag) rootTag = tagName.toLowerCase();
+      if (!isSelfClosing) stack.push(tagName);
+    }
+  }
+  if (issues.length === 0) {
+    const trailing = forTagCheck.slice(lastIndex);
+    if (trailing.includes('<')) issues.push('malformed trailing < in SVG markup');
+    if (rootTag !== 'svg') issues.push(`root element is <${rootTag || 'none'}>, expected <svg>`);
+    if (stack.length > 0) issues.push(`unclosed tag(s): ${stack.join(', ')}`);
+  }
+
+  return issues;
+}
+
+const MOBILE_VIEWPORTS = [
+  { width: 320, height: 640 },
+  { width: 375, height: 812 },
+  { width: 412, height: 915 },
+];
+
+const MOBILE_OVERFLOW_COMPONENTS = [
+  'vu-meter',
+  'rotary-knob',
+  'toggle-bank',
+  'mechanical-keys',
+  'postage-stamps',
+  'linen-postcard',
+  'scratch-ticket',
+  'thermal-receipt',
+  'flip-dot-display',
+  'spotlight-card',
+  'tilted-card',
+  'brutal-deck',
+];
+
 /* ============================================================================
  * A. Static Verification Checks
  * ============================================================================ */
@@ -541,6 +641,63 @@ async function runStaticChecks() {
     );
   }
 
+  // 8. Brand Logo SVGs static check
+  const svgTargets = [
+    path.join(REPO_ROOT, 'assets', 'logo.svg'),
+    path.join(REPO_ROOT, 'assets', 'logo-mark.svg'),
+  ];
+  const svgErrors = [];
+  for (const svgPath of svgTargets) {
+    const errs = validateSvgFile(svgPath);
+    if (errs.length > 0) {
+      svgErrors.push(`${rel(svgPath)}: ${errs.join('; ')}`);
+    }
+  }
+  assertCheck(
+    svgErrors.length === 0,
+    'static:brand-svgs',
+    svgErrors.join(' | '),
+    'assets/logo.svg and assets/logo-mark.svg are valid self-contained SVGs with no external http(s):// refs'
+  );
+
+  // 9. README.md logo, live demo URL, and all 32 component deep-links
+  const readmePath = path.join(REPO_ROOT, 'README.md');
+  const readmeErrors = [];
+  if (!fs.existsSync(readmePath) || !fs.statSync(readmePath).isFile()) {
+    readmeErrors.push('README.md missing');
+  } else {
+    const readme = fs.readFileSync(readmePath, 'utf8');
+    if (!/(?:\.\/)?assets\/logo\.svg\b/.test(readme)) {
+      readmeErrors.push('missing reference to ./assets/logo.svg (or assets/logo.svg)');
+    }
+    if (!readme.includes('https://clashlex.github.io/VanillaBits/')) {
+      readmeErrors.push('missing reference to https://clashlex.github.io/VanillaBits/');
+    }
+    const missingDeepLinks = [];
+    for (const entry of REGISTRY) {
+      const re = new RegExp(`https://clashlex\\.github\\.io/VanillaBits/#${escapeRegex(entry.id)}(?![a-z0-9_-])`, 'i');
+      if (!re.test(readme)) missingDeepLinks.push(entry.id);
+    }
+    if (missingDeepLinks.length > 0) {
+      readmeErrors.push(`missing deep-links for ${missingDeepLinks.length} component(s): ${missingDeepLinks.join(', ')}`);
+    }
+  }
+  assertCheck(
+    readmeErrors.length === 0,
+    'static:readme',
+    readmeErrors.join(' | '),
+    `README.md references logo.svg, live URL, and all ${REGISTRY.length} component deep-links`
+  );
+
+  // 10. index.html references relative ./assets/logo-mark.svg
+  const hasRelativeLogoMark = /(?:href|src)\s*=\s*["']\.\/assets\/logo-mark\.svg["']/i.test(indexHtml);
+  assertCheck(
+    fs.existsSync(indexHtmlPath) && hasRelativeLogoMark,
+    'static:index-logo-mark',
+    'index.html missing relative ./assets/logo-mark.svg reference (favicon/brand)',
+    'index.html references ./assets/logo-mark.svg'
+  );
+
   return { REGISTRY, ORDER };
 }
 
@@ -795,6 +952,18 @@ class CdpClient {
  * D. Live Browser Verification Suite
  * ============================================================================ */
 
+async function setViewport(cdp, width, height, { mobile = false, deviceScaleFactor = 1, waitMs = 150 } = {}) {
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width,
+    height,
+    deviceScaleFactor,
+    mobile,
+  });
+  await cdp.evalJson(
+    `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, ${waitMs}))))`
+  );
+}
+
 async function runBrowserChecks(REGISTRY, ORDER) {
   console.log('\n=== Live Headless Chrome CDP Checks ===');
 
@@ -805,6 +974,7 @@ async function runBrowserChecks(REGISTRY, ORDER) {
 
   const errorEvents = [];
   const requestUrls = new Map();
+  let logoMark200Count = 0;
   let currentPhase = 'boot';
   const pushError = (kind, message) => {
     errorEvents.push({ phase: currentPhase, kind, message });
@@ -847,6 +1017,9 @@ async function runBrowserChecks(REGISTRY, ORDER) {
     cdp.on('Network.responseReceived', (params) => {
       const status = params.response?.status ?? 0;
       const url = params.response?.url || requestUrls.get(params.requestId) || '';
+      if (/\/assets\/logo-mark\.svg(?:$|\?)/.test(url) && status === 200) {
+        logoMark200Count++;
+      }
       if (status >= 400) {
         if (isExternalFontUrl(url)) {
           recordWarn(`External font HTTP ${status} ignored (${currentPhase}): ${url}`);
@@ -867,6 +1040,9 @@ async function runBrowserChecks(REGISTRY, ORDER) {
       }
     });
 
+    // Establish clean desktop viewport (1280x800) before subpath boot
+    await setViewport(cdp, 1280, 800, { mobile: false, waitMs: 50 });
+
     // Navigate to GitHub Pages subpath simulation
     currentPhase = 'subpath-boot';
     await cdp.send('Page.navigate', { url: baseSubpath });
@@ -885,6 +1061,32 @@ async function runBrowserChecks(REGISTRY, ORDER) {
       'live:subpath-boot',
       errorEvents.map((e) => `[${e.kind}] ${e.message}`).join(' | '),
       `${SUBPATH_PREFIX}/index.html booted #view-vu-meter with 0 errors`
+    );
+
+    // 0b. Verify assets/logo-mark.svg loaded with HTTP 200 (and brand <img> rendered if present)
+    currentPhase = 'logo-mark';
+    const logoProbe = await cdp.evalJson(`(async () => {
+      const el = document.querySelector('.topbar .brand-logo, .topbar .brand-mark');
+      const isImg = el && el.tagName === 'IMG';
+      const imgOk = !isImg || (el.complete && el.naturalWidth > 0);
+      const r = await fetch('./assets/logo-mark.svg');
+      return {
+        foundEl: Boolean(el),
+        tag: el?.tagName || null,
+        imgOk,
+        naturalWidth: isImg ? el.naturalWidth : null,
+        fetchStatus: r.status,
+        contentType: r.headers.get('content-type') || '',
+      };
+    })()`);
+    assertCheck(
+      (logoMark200Count > 0 || logoProbe.fetchStatus === 200) &&
+        logoProbe.fetchStatus === 200 &&
+        logoProbe.foundEl &&
+        logoProbe.imgOk,
+      'live:logo-mark-http200',
+      `logoMark200Count=${logoMark200Count}, probe=${JSON.stringify(logoProbe)}`,
+      `assets/logo-mark.svg HTTP 200 (network=${logoMark200Count}, fetch=${logoProbe.fetchStatus}, el=${logoProbe.tag})`
     );
 
     // 1. A11y fix: aria-label on #search-input and #cmd-input
@@ -1205,7 +1407,372 @@ async function runBrowserChecks(REGISTRY, ORDER) {
       );
     }
 
-    // 7. Root path /index.html check
+    // 7. Mobile Responsiveness CDP checks (320x640, 375x812, 412x915)
+    currentPhase = 'mobile-responsive';
+    await cdp.evalJson(`document.querySelector('.nav-item[data-view="vu-meter"]')?.click()`);
+    await cdp.waitFor(`Boolean(document.querySelector('#view-vu-meter.active'))`, 10000);
+    await sleep(60);
+
+    for (const vp of MOBILE_VIEWPORTS) {
+      currentPhase = `mobile-layout:${vp.width}x${vp.height}`;
+      await setViewport(cdp, vp.width, vp.height, { mobile: true, waitMs: 150 });
+      const probe = await cdp.evalJson(`(() => {
+        const iw = window.innerWidth;
+        const sw = document.documentElement.scrollWidth;
+        const topLeft = document.querySelector('.top-left')?.getBoundingClientRect();
+        const topRight = document.querySelector('.top-right')?.getBoundingClientRect();
+        const search = document.querySelector('.search-input')?.getBoundingClientRect();
+        const brandEl = document.querySelector('.topbar .brand-logo, .topbar .brand-mark');
+        const brandRect = brandEl?.getBoundingClientRect();
+        const brandCs = brandEl ? getComputedStyle(brandEl) : null;
+        const brandImgOk = !brandEl || brandEl.tagName !== 'IMG' || (brandEl.complete && brandEl.naturalWidth > 0);
+        return {
+          innerWidth: iw,
+          scrollWidth: sw,
+          topLeft: topLeft ? { left: topLeft.left, right: topLeft.right, width: topLeft.width } : null,
+          topRight: topRight ? { left: topRight.left, right: topRight.right, width: topRight.width } : null,
+          search: search ? { left: search.left, right: search.right, width: search.width } : null,
+          brand: brandRect && brandCs ? {
+            left: brandRect.left,
+            right: brandRect.right,
+            width: brandRect.width,
+            height: brandRect.height,
+            display: brandCs.display,
+            visibility: brandCs.visibility,
+            opacity: parseFloat(brandCs.opacity),
+            imgOk: brandImgOk,
+          } : null,
+        };
+      })()`);
+
+      const issues = [];
+      if (probe.scrollWidth > probe.innerWidth) {
+        issues.push(`horizontal overflow: scrollWidth=${probe.scrollWidth} > innerWidth=${probe.innerWidth}`);
+      }
+      if (!probe.topLeft || !probe.topRight) {
+        issues.push('missing .top-left or .top-right');
+      } else if (probe.topLeft.right > probe.topRight.left + 1) {
+        issues.push(`.top-left/.top-right overlap: topLeft.right=${probe.topLeft.right.toFixed(1)} > topRight.left=${probe.topRight.left.toFixed(1)}`);
+      }
+      if (!probe.search) {
+        issues.push('missing .search-input');
+      } else {
+        if (probe.search.right > probe.innerWidth + 0.5) {
+          issues.push(`.search-input overflows viewport: right=${probe.search.right.toFixed(1)} > innerWidth=${probe.innerWidth}`);
+        }
+        if (probe.search.width < 60) {
+          issues.push(`.search-input too narrow: width=${probe.search.width.toFixed(1)} < 60`);
+        }
+      }
+      if (!probe.brand) {
+        issues.push('missing .topbar .brand-logo / .brand-mark');
+      } else {
+        const visible = probe.brand.display !== 'none' && probe.brand.visibility !== 'hidden' && probe.brand.opacity > 0;
+        if (!visible) issues.push(`brand mark hidden (display=${probe.brand.display}, vis=${probe.brand.visibility}, op=${probe.brand.opacity})`);
+        if (!probe.brand.imgOk) issues.push('brand logo <img> failed to load');
+        if (probe.brand.width < 20) issues.push(`brand mark width=${probe.brand.width.toFixed(1)} < 20`);
+        if (probe.brand.left < -1 || probe.brand.right > probe.innerWidth + 1) {
+          issues.push(`brand mark outside viewport: left=${probe.brand.left.toFixed(1)}, right=${probe.brand.right.toFixed(1)}`);
+        }
+      }
+
+      assertCheck(
+        issues.length === 0,
+        `live:mobile-layout-${vp.width}x${vp.height}`,
+        issues.join(' | '),
+        `sw=${probe.scrollWidth}/${probe.innerWidth}, topLeft.r=${probe.topLeft?.right.toFixed(0)}<=topRight.l=${probe.topRight?.left.toFixed(0)}, search.w=${probe.search?.width.toFixed(0)}, brand.w=${probe.brand?.width.toFixed(0)}`
+      );
+    }
+
+    // 7b. At 375x812, check 12 representative tactile & wide components for 0 horizontal overflow
+    currentPhase = 'mobile-375-components';
+    await setViewport(cdp, 375, 812, { mobile: true, waitMs: 150 });
+    const mobileCompOverflows = [];
+    for (const compId of MOBILE_OVERFLOW_COMPONENTS) {
+      currentPhase = `mobile-375:${compId}`;
+      const clicked = await cdp.evalJson(`(() => {
+        const el =
+          document.querySelector('.strip-pill[data-view=${JSON.stringify(compId)}]') ||
+          document.querySelector('.nav-item[data-view=${JSON.stringify(compId)}]');
+        if (!el) return false;
+        el.click();
+        return true;
+      })()`);
+      if (!clicked) {
+        mobileCompOverflows.push(`${compId}: nav trigger missing`);
+        continue;
+      }
+      try {
+        await cdp.waitFor(
+          `(() => {
+            const v = document.querySelector('#view-' + ${JSON.stringify(compId)} + '.active');
+            const c = v?.querySelector('[data-panel="code"] pre code') || v?.querySelector('pre code');
+            return Boolean(v && c && c.dataset.raw && c.dataset.raw.length > 0);
+          })()`,
+          10000
+        );
+      } catch (err) {
+        mobileCompOverflows.push(`${compId}: activation timeout (${err.message})`);
+        continue;
+      }
+      await cdp.evalJson(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60))))`);
+
+      const ov = await cdp.evalJson(`(() => {
+        const iw = window.innerWidth;
+        const sw = document.documentElement.scrollWidth;
+        if (sw <= iw) return { ok: true, iw, sw };
+        const view = document.querySelector('#view-' + ${JSON.stringify(compId)});
+        const offenders = [];
+        if (view) {
+          for (const el of view.querySelectorAll('*')) {
+            const r = el.getBoundingClientRect();
+            if (r.width > 0 && r.right > iw + 1) {
+              const cls = typeof el.className === 'string' && el.className.trim()
+                ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.')
+                : '';
+              offenders.push({ tag: el.tagName.toLowerCase() + cls, right: Math.round(r.right), width: Math.round(r.width) });
+            }
+          }
+          offenders.sort((a, b) => b.right - a.right);
+        }
+        return { ok: false, iw, sw, topOffenders: offenders.slice(0, 3) };
+      })()`);
+      if (!ov.ok) {
+        const detail = ov.topOffenders?.map((o) => `${o.tag}(r=${o.right},w=${o.width})`).join(', ') || '';
+        mobileCompOverflows.push(`${compId}: scrollWidth=${ov.sw} > innerWidth=${ov.iw}${detail ? ` [${detail}]` : ''}`);
+      }
+    }
+    assertCheck(
+      mobileCompOverflows.length === 0,
+      'live:mobile-375-components',
+      mobileCompOverflows.join(' | '),
+      `all ${MOBILE_OVERFLOW_COMPONENTS.length} representative components had 0 horizontal overflow at 375x812`
+    );
+
+    // 8. Desktop Mode Switching CDP checks
+    // 8a. Mobile -> Desktop (390x844 -> 980x800, fresh boot on mobile so .width-track mounts hidden)
+    currentPhase = 'mode-mobile-to-desktop';
+    await setViewport(cdp, 390, 844, { mobile: true, waitMs: 80 });
+    await cdp.send('Page.navigate', { url: baseSubpath });
+    await cdp.waitFor(
+      `(() => {
+        const v = document.querySelector('#view-vu-meter.active');
+        const c = v?.querySelector('pre code');
+        return Boolean(v && c && c.dataset.raw && c.dataset.raw.length > 0);
+      })()`,
+      12000
+    );
+    await sleep(80);
+
+    const drawerOpenState = await cdp.evalJson(`(() => {
+      const btn = document.getElementById('menu-open');
+      if (!btn) return { ok: false, reason: 'missing #menu-open' };
+      btn.click();
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('backdrop');
+      return {
+        ok: Boolean(sb?.classList.contains('open') && bd?.classList.contains('open')),
+        sidebarOpen: Boolean(sb?.classList.contains('open')),
+        backdropOpen: Boolean(bd?.classList.contains('open')),
+      };
+    })()`);
+
+    await setViewport(cdp, 980, 800, { mobile: false, waitMs: 220 });
+    // Allow .docs-pill opacity transition (150ms) to finish if triggered asynchronously
+    try {
+      await cdp.waitFor(
+        `(() => {
+          const pill = document.querySelector('.view.active .width-track .docs-pill');
+          if (!pill) return false;
+          const cs = getComputedStyle(pill);
+          return cs.opacity === '1' && parseFloat(cs.width) > 0;
+        })()`,
+        600,
+        40
+      );
+    } catch { /* inspect exact values below */ }
+
+    const desktopAfterSwitch = await cdp.evalJson(`(() => {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('backdrop');
+      const topLeft = document.querySelector('.top-left')?.getBoundingClientRect();
+      const topRight = document.querySelector('.top-right')?.getBoundingClientRect();
+      const wt = document.querySelector('.view.active .width-track');
+      const wtCs = wt ? getComputedStyle(wt) : null;
+      const wtRect = wt ? wt.getBoundingClientRect() : null;
+      const pill = wt?.querySelector('.docs-pill');
+      const pillCs = pill ? getComputedStyle(pill) : null;
+      return {
+        sidebarOpen: Boolean(sb?.classList.contains('open')),
+        backdropDisplay: bd ? getComputedStyle(bd).display : null,
+        bodyOverflow: getComputedStyle(document.body).overflow,
+        innerWidth: window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        topLeftRight: topLeft?.right ?? null,
+        topRightLeft: topRight?.left ?? null,
+        wtVisible: Boolean(wtCs && wtCs.display !== 'none' && wtRect && wtRect.width > 0),
+        pillOpacity: pillCs?.opacity ?? null,
+        pillWidth: pillCs ? parseFloat(pillCs.width) : 0,
+      };
+    })()`);
+
+    const m2dIssues = [];
+    if (!drawerOpenState.ok) m2dIssues.push(`drawer failed to open at 390px (${JSON.stringify(drawerOpenState)})`);
+    if (desktopAfterSwitch.sidebarOpen) m2dIssues.push('.sidebar still has .open after switching to 980px');
+    if (desktopAfterSwitch.backdropDisplay !== 'none') {
+      m2dIssues.push(`.backdrop display="${desktopAfterSwitch.backdropDisplay}" (expected "none")`);
+    }
+    if (desktopAfterSwitch.bodyOverflow === 'hidden') {
+      m2dIssues.push('document.body overflow is still "hidden" (scroll-locked!)');
+    }
+    if (
+      desktopAfterSwitch.topLeftRight === null ||
+      desktopAfterSwitch.topRightLeft === null ||
+      desktopAfterSwitch.topLeftRight > desktopAfterSwitch.topRightLeft + 1
+    ) {
+      m2dIssues.push(`.top-left/.top-right overlap at 980px (left.r=${desktopAfterSwitch.topLeftRight}, right.l=${desktopAfterSwitch.topRightLeft})`);
+    }
+    if (desktopAfterSwitch.scrollWidth > desktopAfterSwitch.innerWidth) {
+      m2dIssues.push(`overflow at 980px: scrollWidth=${desktopAfterSwitch.scrollWidth} > innerWidth=${desktopAfterSwitch.innerWidth}`);
+    }
+    if (!desktopAfterSwitch.wtVisible) {
+      m2dIssues.push('.view.active .width-track is not visible at 980px');
+    }
+    if (desktopAfterSwitch.pillOpacity !== '1' || !(desktopAfterSwitch.pillWidth > 0)) {
+      m2dIssues.push(`.width-track .docs-pill invalid after 390->980 switch (opacity=${desktopAfterSwitch.pillOpacity}, width=${desktopAfterSwitch.pillWidth})`);
+    }
+    assertCheck(
+      m2dIssues.length === 0,
+      'live:mode-mobile-to-desktop',
+      m2dIssues.join(' | '),
+      `390x844 (drawer open) -> 980x800: drawer closed, backdrop=none, body unlocked, pill opacity=1 w=${desktopAfterSwitch.pillWidth.toFixed(0)}px`
+    );
+
+    // 8b. Desktop Preview Width Switcher (1280x800 on vu-meter and spotlight-card)
+    currentPhase = 'mode-desktop-width-switcher';
+    await setViewport(cdp, 1280, 800, { mobile: false, waitMs: 180 });
+    const widthSwitchIssues = [];
+    const widthSteps = [
+      { widthAttr: '375px', mode: 'mobile', hud: '375PX' },
+      { widthAttr: '768px', mode: 'tablet', hud: '768PX' },
+      { widthAttr: '', mode: 'desktop', hud: 'FULL' },
+    ];
+
+    for (const viewId of ['vu-meter', 'spotlight-card']) {
+      await cdp.evalJson(`document.querySelector('.nav-item[data-view=${JSON.stringify(viewId)}]')?.click()`);
+      await cdp.waitFor(
+        `(() => {
+          const v = document.querySelector('#view-' + ${JSON.stringify(viewId)} + '.active');
+          const c = v?.querySelector('[data-panel="code"] pre code') || v?.querySelector('pre code');
+          return Boolean(v && c && c.dataset.raw && c.dataset.raw.length > 0);
+        })()`,
+        10000
+      );
+      await sleep(100);
+
+      for (const step of widthSteps) {
+        const btnSelector = `#view-${viewId} .width-track button[data-width="${step.widthAttr}"]`;
+        const clicked = await cdp.evalJson(`(() => {
+          const btn = document.querySelector(${JSON.stringify(btnSelector)});
+          if (!btn) return false;
+          btn.click();
+          return true;
+        })()`);
+        if (!clicked) {
+          widthSwitchIssues.push(`${viewId}/${step.mode}: missing button[data-width="${step.widthAttr}"]`);
+          continue;
+        }
+        // Wait for .stage max-width (300ms) and .docs-pill (240ms) transitions to settle
+        await sleep(380);
+
+        const st = await cdp.evalJson(`(() => {
+          const v = document.querySelector('#view-' + ${JSON.stringify(viewId)});
+          const stage = v?.querySelector('.stage');
+          const hudW = v?.querySelector('[data-hud-w]')?.textContent?.trim() || '';
+          const pill = v?.querySelector('.width-track .docs-pill');
+          const pillCs = pill ? getComputedStyle(pill) : null;
+          const spotGrid = v?.querySelector('.spot-grid');
+          const spotCols = spotGrid ? getComputedStyle(spotGrid).gridTemplateColumns : null;
+          return {
+            previewMode: stage?.dataset.previewMode ?? null,
+            stageWidth: stage ? stage.getBoundingClientRect().width : 0,
+            hudW,
+            pillOpacity: pillCs?.opacity ?? null,
+            pillWidth: pillCs ? parseFloat(pillCs.width) : 0,
+            spotCols,
+          };
+        })()`);
+
+        if (st.previewMode !== step.mode) {
+          widthSwitchIssues.push(`${viewId}/${step.mode}: stage.dataset.previewMode="${st.previewMode}" (expected "${step.mode}")`);
+        }
+        if (st.hudW !== step.hud) {
+          widthSwitchIssues.push(`${viewId}/${step.mode}: [data-hud-w]="${st.hudW}" (expected "${step.hud}")`);
+        }
+        if (st.pillOpacity !== '1' || !(st.pillWidth > 0)) {
+          widthSwitchIssues.push(`${viewId}/${step.mode}: .docs-pill opacity=${st.pillOpacity} width=${st.pillWidth}`);
+        }
+        if (viewId === 'spotlight-card' && step.mode === 'mobile') {
+          const tracks = st.spotCols ? st.spotCols.trim().split(/\s+/).filter(Boolean) : [];
+          if (tracks.length !== 1) {
+            widthSwitchIssues.push(`spotlight-card/mobile: .spot-grid gridTemplateColumns="${st.spotCols}" (${tracks.length} tracks, expected 1 via @container)`);
+          }
+        }
+      }
+    }
+
+    assertCheck(
+      widthSwitchIssues.length === 0,
+      'live:mode-desktop-width-switcher',
+      widthSwitchIssues.join(' | '),
+      'vu-meter & spotlight-card switched mobile(375PX)/tablet(768PX)/desktop(FULL) cleanly; spotlight-card collapsed to 1 column at 375px'
+    );
+
+    // 8c. Desktop (with 375px selected) -> Tablet/Mobile (768x1024)
+    currentPhase = 'mode-desktop-to-tablet';
+    await cdp.evalJson(`document.querySelector('.nav-item[data-view="vu-meter"]')?.click()`);
+    await cdp.waitFor(`Boolean(document.querySelector('#view-vu-meter.active'))`, 10000);
+    await cdp.evalJson(`document.querySelector('#view-vu-meter .width-track button[data-width="375px"]')?.click()`);
+    await sleep(380);
+
+    const beforeResize = await cdp.evalJson(`(() => {
+      const v = document.querySelector('#view-vu-meter');
+      return {
+        stageW: v?.querySelector('.stage')?.getBoundingClientRect().width || 0,
+        hudW: v?.querySelector('[data-hud-w]')?.textContent?.trim() || '',
+      };
+    })()`);
+
+    await setViewport(cdp, 768, 1024, { mobile: true, waitMs: 380 });
+    const afterResize = await cdp.evalJson(`(() => {
+      const v = document.querySelector('#view-vu-meter');
+      return {
+        stageW: v?.querySelector('.stage')?.getBoundingClientRect().width || 0,
+        hudW: v?.querySelector('[data-hud-w]')?.textContent?.trim() || '',
+      };
+    })()`);
+
+    const d2tIssues = [];
+    if (beforeResize.hudW !== '375PX' || beforeResize.stageW > 395) {
+      d2tIssues.push(`precondition failed at 1280px: stageW=${beforeResize.stageW.toFixed(0)}, hudW=${beforeResize.hudW}`);
+    }
+    if (afterResize.stageW <= 450) {
+      d2tIssues.push(`stage trapped at ${afterResize.stageW.toFixed(0)}px on 768x1024 (expected >450px)`);
+    }
+    if (afterResize.hudW !== 'FULL') {
+      d2tIssues.push(`[data-hud-w]="${afterResize.hudW}" at 768x1024 (expected "FULL")`);
+    }
+    assertCheck(
+      d2tIssues.length === 0,
+      'live:mode-desktop-to-tablet',
+      d2tIssues.join(' | '),
+      `1280x800 (375PX, stage=${beforeResize.stageW.toFixed(0)}px) -> 768x1024 (FULL, stage=${afterResize.stageW.toFixed(0)}px)`
+    );
+
+    // Restore desktop viewport cleanly to 1280x800 before root-path check
+    await setViewport(cdp, 1280, 800, { mobile: false, waitMs: 120 });
+
+    // 9. Root path /index.html check
     currentPhase = 'root-boot';
     const rootErrStart = errorEvents.length;
     await cdp.send('Page.navigate', { url: baseRoot });

@@ -4,6 +4,8 @@
   flex-direction: column;
   align-items: center;
   gap: 14px;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 24px 32px;
   border-radius: 24px;
   background: linear-gradient(#fff, #eff0f2);
@@ -97,4 +99,19 @@
   font: 700 22px/1.1 var(--font-sans);
   font-variant-numeric: tabular-nums;
   color: var(--ink);
+}
+
+@media (max-width: 400px) {
+  .bt-knob-unit { padding: 18px 22px; gap: 12px; }
+  .bt-knob-ring { width: 136px; height: 136px; }
+  .bt-knob-well { width: 80px; height: 80px; }
+  .bt-knob-dial { width: 66px; height: 66px; }
+  .bt-knob-val { font-size: 19px; }
+}
+@container (max-width: 360px) {
+  .bt-knob-unit { padding: 18px 22px; gap: 12px; }
+  .bt-knob-ring { width: 136px; height: 136px; }
+  .bt-knob-well { width: 80px; height: 80px; }
+  .bt-knob-dial { width: 66px; height: 66px; }
+  .bt-knob-val { font-size: 19px; }
 }

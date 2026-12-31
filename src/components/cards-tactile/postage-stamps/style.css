@@ -4,6 +4,8 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
   width: min(650px, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
   margin-inline: auto;
   align-items: center;
   justify-items: center;
@@ -204,18 +206,36 @@
 @media (max-width: 900px) {
   .bt-stamps {
     gap: 18px;
-    grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr));
+  }
+}
+@container (max-width: 640px) {
+  .bt-stamps {
+    gap: 18px;
+    grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr));
   }
 }
 
 @media (max-width: 560px) {
   .bt-stamps {
-    grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(156px, 100%), 1fr));
     gap: 16px;
   }
-  .bt-stamp-card { max-width: 210px; }
+  .bt-stamp-card { max-width: min(210px, 100%); }
+}
+@container (max-width: 520px) {
+  .bt-stamps {
+    grid-template-columns: repeat(auto-fit, minmax(min(156px, 100%), 1fr));
+    gap: 16px;
+  }
+  .bt-stamp-card { max-width: min(210px, 100%); }
 }
 
 @media (max-width: 400px) {
-  .bt-stamps { grid-template-columns: 1fr; }
+  .bt-stamps { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .bt-postmark { max-width: 72%; }
+}
+@container (max-width: 380px) {
+  .bt-stamps { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .bt-postmark { max-width: 72%; }
 }

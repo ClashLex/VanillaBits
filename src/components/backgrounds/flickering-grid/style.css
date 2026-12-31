@@ -1,6 +1,8 @@
 .vb-fgrid-stage {
   position: relative;
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   height: 300px;
   border-radius: 14px;
   border: 1px solid var(--border);
@@ -28,6 +30,8 @@
 .vb-bg-copy {
   position: relative;
   z-index: 2;
+  max-width: 100%;
+  box-sizing: border-box;
   text-align: center;
   padding: 20px 30px;
   border-radius: 18px;
@@ -36,7 +40,16 @@
   pointer-events: none;
 }
 .vb-bg-copy strong { font-size: clamp(1.35rem, 4.5cqi, 2rem); font-weight: 700; letter-spacing: -0.03em; color: var(--ink); }
-.vb-bg-copy span { font: 400 12px/1.4 var(--font-mono); color: var(--muted); }
+.vb-bg-copy span { font: 400 12px/1.4 var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+
+@media (max-width: 560px) {
+  .vb-fgrid-stage { height: 240px; }
+  .vb-bg-copy { padding: 14px 16px; }
+}
+@container (max-width: 520px) {
+  .vb-fgrid-stage { height: 240px; }
+  .vb-bg-copy { padding: 14px 16px; }
+}
 
 /* Stage light polarity */
 .stage[data-stage-theme="light"] .vb-fgrid-stage { background: #ffffff; }

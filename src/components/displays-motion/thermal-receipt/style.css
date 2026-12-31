@@ -1,6 +1,8 @@
 /* Thermal Receipt Printer */
 .bt-printer {
   width: min(330px, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
@@ -8,6 +10,7 @@
 }
 .bt-printer-head {
   width: 100%;
+  box-sizing: border-box;
   padding: 14px 16px 12px;
   border-radius: 18px;
   background: linear-gradient(#fff, #eef0f3);
@@ -98,7 +101,7 @@
 }
 .bt-printer-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   width: 100%;
   margin-top: 12px;
@@ -120,6 +123,7 @@
   transition: transform 0.07s, box-shadow 0.07s;
   user-select: none;
   white-space: nowrap;
+  min-width: 0;
 }
 .bt-key.bt-key-hot {
   background: linear-gradient(var(--bt-hot-top, #f0603f), var(--bt-hot-bot, #d8431f));
@@ -135,3 +139,18 @@
   box-shadow: inset 0 2px 5px #00000055, 0 0 0 1px var(--bt-hot-rim, #a62f12), 0 1px 0 var(--bt-hot-skirt, #a8341a), 0 2px 3px #1b1c1f33;
 }
 .bt-printer-actions .bt-key { height: 44px; font-size: 13.5px; }
+
+@media (max-width: 420px) {
+  .bt-printer-head { padding: 12px 12px 10px; }
+  .bt-receipt-well { width: calc(100% - 18px); }
+  .bt-receipt-paper { padding: 12px 12px 10px; font-size: 10.5px; }
+  .bt-printer-actions { gap: 8px; }
+  .bt-printer-actions .bt-key { height: 42px; font-size: 12.5px; padding: 0 8px; }
+}
+@container (max-width: 360px) {
+  .bt-printer-head { padding: 12px 12px 10px; }
+  .bt-receipt-well { width: calc(100% - 18px); }
+  .bt-receipt-paper { padding: 12px 12px 10px; font-size: 10.5px; }
+  .bt-printer-actions { gap: 8px; }
+  .bt-printer-actions .bt-key { height: 42px; font-size: 12.5px; padding: 0 8px; }
+}

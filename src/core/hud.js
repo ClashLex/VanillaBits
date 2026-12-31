@@ -35,7 +35,8 @@ export function syncHud({ activeId, order, getLabel, visibleCount }) {
       const wEl = rail.querySelector('[data-hud-w]');
       const bgEl = rail.querySelector('[data-hud-bg]');
       const polEl = rail.querySelector('[data-hud-pol]');
-      const pw = stage.style.getPropertyValue('--preview-width').trim();
+      const isCompactViewport = window.matchMedia('(max-width: 900px)').matches;
+      const pw = isCompactViewport ? '' : stage.style.getPropertyValue('--preview-width').trim();
       const bg = stage.dataset.bg || 'dots';
       const pol = stage.dataset.stageTheme === 'light' ? 'LIGHT' : 'DARK';
 

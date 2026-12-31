@@ -57,9 +57,14 @@ function ensureStylesheet(url) {
 }
 
 function movePill(track) {
+  if (!track) return;
   const pill = track.querySelector('.docs-pill');
   const active = track.querySelector('[aria-selected="true"], [aria-pressed="true"]');
-  if (!pill || !active || !active.offsetWidth) return;
+  if (!pill || !active) return;
+  if (!active.offsetWidth) {
+    pill.style.opacity = '0';
+    return;
+  }
   pill.style.width = `${active.offsetWidth}px`;
   pill.style.transform = `translateX(${active.offsetLeft}px)`;
   pill.style.opacity = '1';
@@ -251,9 +256,9 @@ export function initShell() {
       <div class="docs-toolbar-actions">
         <div class="docs-track width-track" role="group" aria-label="Preview width">
           <span class="docs-pill" aria-hidden="true"></span>
-          <button type="button" class="docs-seg docs-seg--icon" data-width="" aria-pressed="true" title="Desktop width">${ICON_DESK}</button>
-          <button type="button" class="docs-seg docs-seg--icon" data-width="768px" aria-pressed="false" title="Tablet · 768px">${ICON_TAB}</button>
-          <button type="button" class="docs-seg docs-seg--icon" data-width="375px" aria-pressed="false" title="Mobile · 375px">${ICON_MOB}</button>
+          <button type="button" class="docs-seg docs-seg--icon" data-mode="desktop" data-width="" aria-pressed="true" title="Desktop width">${ICON_DESK}</button>
+          <button type="button" class="docs-seg docs-seg--icon" data-mode="tablet" data-width="768px" aria-pressed="false" title="Tablet · 768px">${ICON_TAB}</button>
+          <button type="button" class="docs-seg docs-seg--icon" data-mode="mobile" data-width="375px" aria-pressed="false" title="Mobile · 375px">${ICON_MOB}</button>
         </div>
         <div class="docs-track stage-tools" role="group" aria-label="Stage canvas controls">
           <button type="button" class="docs-seg docs-seg--icon bg-cycle-btn" title="Cycle stage pattern (Dots / Grid / Solid)">${ICON_GRID}</button>
@@ -270,6 +275,15 @@ export function initShell() {
     const tabTrack = bar.querySelector('.tab-track');
     const widthTrack = bar.querySelector('.width-track');
     const stageTools = bar.querySelector('.stage-tools');
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const pillObserver = new ResizeObserver(() => {
+        movePill(tabTrack);
+        movePill(widthTrack);
+      });
+      if (tabTrack) pillObserver.observe(tabTrack);
+      if (widthTrack) pillObserver.observe(widthTrack);
+    }
 
     tabTrack.querySelectorAll('.docs-seg').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -292,6 +306,10 @@ export function initShell() {
     });
 
     if (stage) {
+      if (!stage.dataset.previewMode) {
+        stage.dataset.previewMode = 'desktop';
+      }
+
       let bgIdx = Math.max(0, BG_MODES.indexOf(stage.dataset.bg || 'dots'));
       bar.querySelector('.bg-cycle-btn')?.addEventListener('click', () => {
         bgIdx = (bgIdx + 1) % BG_MODES.length;
@@ -318,6 +336,7 @@ export function initShell() {
           widthTrack
             .querySelectorAll('.docs-seg')
             .forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          stage.dataset.previewMode = btn.dataset.mode || 'desktop';
           if (btn.dataset.width) stage.style.setProperty('--preview-width', btn.dataset.width);
           else stage.style.removeProperty('--preview-width');
           movePill(widthTrack);
@@ -582,16 +601,44 @@ export function initShell() {
     if (REGISTRY_MAP.has(id)) selectView(id, false);
   });
 
-  window.addEventListener('resize', () => {
+  const desktopMql = window.matchMedia('(min-width: 901px)');
+
+  function syncActivePills() {
     document
       .querySelectorAll('.view.active .tab-track, .view.active .width-track')
       .forEach(movePill);
-  });
+  }
+
+  let viewportRaf = 0;
+  function scheduleViewportSync() {
+    if (desktopMql.matches && sidebar.classList.contains('open')) {
+      closeDrawer();
+    }
+    callSyncHud();
+    if (viewportRaf) cancelAnimationFrame(viewportRaf);
+    viewportRaf = requestAnimationFrame(() => {
+      viewportRaf = 0;
+      syncActivePills();
+    });
+  }
+
+  const handleDesktopChange = (e) => {
+    if (e.matches) closeDrawer();
+    callSyncHud();
+    syncActivePills();
+    requestAnimationFrame(syncActivePills);
+  };
+  if (typeof desktopMql.addEventListener === 'function') {
+    desktopMql.addEventListener('change', handleDesktopChange);
+  } else if (typeof desktopMql.addListener === 'function') {
+    desktopMql.addListener(handleDesktopChange);
+  }
+
+  window.addEventListener('resize', scheduleViewportSync);
+  window.visualViewport?.addEventListener('resize', scheduleViewportSync);
 
   document.fonts?.ready.then(() => {
-    document
-      .querySelectorAll('.view.active .tab-track, .view.active .width-track')
-      .forEach(movePill);
+    syncActivePills();
   });
 
   document.addEventListener('visibilitychange', () => {

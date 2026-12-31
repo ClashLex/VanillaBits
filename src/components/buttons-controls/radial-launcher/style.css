@@ -1,5 +1,7 @@
 /* 01 · Radial Launcher default theme tokens (core styles live in Shadow DOM) */
 radial-launcher {
+  max-width: 100%;
+  box-sizing: border-box;
   --rl-segment: #e5e5e8;
   --rl-ink: #101012;
   --rl-active: #17171a;

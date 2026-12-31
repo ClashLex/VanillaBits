@@ -1,0 +1,88 @@
+/* Infinite Marquee (Dual Counter-Scrolling Rows) */
+.vb-mq-stack {
+  width: 100%;
+  max-width: 100%;
+  justify-self: stretch;
+  display: grid;
+  gap: var(--mq-gap, 14px);
+  place-items: center;
+}
+.vb-mq-viewport {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  display: flex;
+  gap: var(--mq-gap, 14px);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+}
+.vb-mq-stack[data-vertical="true"] .vb-mq-viewport.vb-mq-row-2 { display: none; }
+.vb-mq-viewport[data-vertical="true"] {
+  flex-direction: column;
+  height: 260px;
+  max-width: 340px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+}
+.vb-mq-track {
+  flex-shrink: 0;
+  display: flex;
+  gap: var(--mq-gap, 14px);
+  animation: vb-mq-x var(--mq-dur, 22s) linear infinite var(--mq-dir, normal);
+}
+.vb-mq-row-2 .vb-mq-track {
+  animation-duration: calc(var(--mq-dur, 22s) * 1.22);
+  animation-direction: var(--mq-dir-2, reverse);
+}
+.vb-mq-viewport[data-vertical="true"] .vb-mq-track {
+  flex-direction: column;
+  animation-name: vb-mq-y;
+}
+@media (hover: hover) {
+  .vb-mq-viewport[data-pause="true"]:hover .vb-mq-track { animation-play-state: paused; }
+}
+@keyframes vb-mq-x {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-100% - var(--mq-gap, 14px))); }
+}
+@keyframes vb-mq-y {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(-100% - var(--mq-gap, 14px))); }
+}
+.vb-mq-card {
+  flex: 0 0 auto;
+  width: 218px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  background: rgba(255, 255, 255, 0.03);
+  display: grid;
+  gap: 5px;
+  transition: border-color 0.16s, background 0.16s;
+}
+.vb-mq-card:hover {
+  border-color: var(--border-hi, rgba(255, 255, 255, 0.28));
+  background: rgba(255, 255, 255, 0.055);
+}
+.vb-mq-viewport[data-vertical="true"] .vb-mq-card { width: 100%; }
+.vb-mq-tag {
+  font: 500 10px/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  color: var(--dim, #71717a);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.vb-mq-card strong {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink, #f4f4f5);
+}
+.vb-mq-card span {
+  font: 400 11.5px/1.35 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  color: var(--muted, #a1a1aa);
+}
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .vb-mq-card { background: #ffffff; }
+.stage[data-stage-theme="light"] .vb-mq-card:hover { background: #fafafa; }

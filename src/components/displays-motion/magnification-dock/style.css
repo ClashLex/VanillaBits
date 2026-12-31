@@ -1,0 +1,100 @@
+/* Magnification Dock */
+.vb-dock-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  justify-self: stretch;
+  place-items: center;
+  padding: 48px 12px 16px;
+  width: 100%;
+}
+.vb-dock {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 70px;
+  padding: 0 14px 10px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(18, 18, 20, 0.82);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  max-width: 100%;
+  touch-action: pan-y;
+}
+.vb-dock-sep {
+  width: 1px;
+  height: 30px;
+  margin: 0 2px 10px;
+  background: rgba(255, 255, 255, 0.14);
+  flex: 0 0 auto;
+}
+.vb-dock-item {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, #1b1b1e 0%, #101012 100%);
+  color: #f4f4f5;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: 0 0 auto;
+  will-change: width, height, transform;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.15s, background 0.15s;
+}
+.vb-dock-item:hover { border-color: var(--border-hi, rgba(255, 255, 255, 0.28)); }
+.vb-dock-item svg { width: 45%; height: 45%; pointer-events: none; }
+.vb-dock-item[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: var(--ink, #f4f4f5);
+  opacity: 0.88;
+}
+.vb-dock-tip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--ink, #f4f4f5);
+  color: var(--bg, #09090b);
+  font: 600 11px/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  transition: opacity 0.14s, transform 0.14s;
+}
+.vb-dock-item:hover .vb-dock-tip, .vb-dock-item:focus-visible .vb-dock-tip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.vb-dock-item.hop { animation: vb-dock-hop 0.38s cubic-bezier(0.2, 1.28, 0.4, 1); }
+@keyframes vb-dock-hop {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-14px); }
+}
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .vb-dock {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(0, 0, 0, 0.12);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.stage[data-stage-theme="light"] .vb-dock-sep { background: rgba(0, 0, 0, 0.12); }
+.stage[data-stage-theme="light"] .vb-dock-item {
+  background: linear-gradient(180deg, #ffffff 0%, #f4f4f5 100%);
+  border-color: rgba(0, 0, 0, 0.11);
+  color: #09090b;
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 8px rgba(0, 0, 0, 0.08);
+}

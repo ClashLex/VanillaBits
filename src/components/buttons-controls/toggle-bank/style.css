@@ -1,0 +1,147 @@
+/* B7 · Toggle Bank */
+.bt-bank-chassis {
+  width: min(500px, 100%);
+  margin-inline: auto;
+  padding: 18px;
+  border-radius: 22px;
+  background: linear-gradient(#fff, #eff0f2);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #1b1c1f18, 0 14px 28px -14px #1b1c1f30;
+}
+.bt-bank-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.bt-rocker-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  justify-content: center;
+}
+.bt-rocker-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.bt-bank-led {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #cfd2d8;
+  box-shadow: inset 0 1px 2px #1b1c1f38, 0 0 0 1px #1b1c1f1c;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+.bt-bank-led.on {
+  background: var(--hot);
+  box-shadow: inset 0 1px 1px #fff8, 0 0 0 1px #a62f12, 0 0 9px #f0522f99;
+}
+.bt-rocker {
+  border: 0;
+  padding: 3px;
+  border-radius: 12px;
+  background: #1b1c1f1c;
+  box-shadow: inset 0 3px 7px #1b1c1f33, 0 1px 0 #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bt-rocker-cap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 44px;
+  height: 62px;
+  padding: 8px 0;
+  border-radius: 9px;
+  font: 600 9.5px/1 var(--font-mono);
+  color: var(--muted);
+  background: linear-gradient(#ffffff 0%, #f1f2f4 48%, #e2e4e8 52%, #f5f6f8 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #1b1c1f24, 0 4px 0 #c8cbd1, 0 7px 10px #1b1c1f24;
+  transform: perspective(340px) rotateX(-12deg);
+  transition: transform 0.11s cubic-bezier(0.3, 1.5, 0.6, 1), box-shadow 0.11s ease;
+}
+.bt-rocker[aria-checked="true"] .bt-rocker-cap {
+  transform: perspective(340px) rotateX(12deg);
+  box-shadow: inset 0 -1px 0 #fff, 0 0 0 1px #1b1c1f2b, 0 -3px 0 #c8cbd1, 0 4px 7px #1b1c1f20;
+}
+.bt-rocker[aria-checked="true"] .bt-rocker-cap span:first-child { color: var(--hot); }
+.bt-rocker-lbl {
+  font: 600 10px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.bt-dip-block {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: linear-gradient(#e65230, #c93d1d);
+  color: #fff;
+  box-shadow: inset 0 1px 0 #ffffff44, 0 0 0 1px #9b2a10, 0 4px 0 #9b2a10, 0 8px 14px #1b1c1f24;
+  margin-inline: auto;
+}
+.bt-bank-chassis[data-dip="cobalt"] .bt-dip-block {
+  background: linear-gradient(#3576d1, #2255a1);
+  box-shadow: inset 0 1px 0 #ffffff44, 0 0 0 1px #173d75, 0 4px 0 #173d75, 0 8px 14px #1b1c1f24;
+}
+.bt-bank-chassis[data-dip="charcoal"] .bt-dip-block {
+  background: linear-gradient(#373a42, #1f2025);
+  box-shadow: inset 0 1px 0 #ffffff28, 0 0 0 1px #111, 0 4px 0 #0d0e11, 0 8px 14px #1b1c1f28;
+}
+.bt-dip-head {
+  display: flex;
+  justify-content: space-between;
+  font: 600 9px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  opacity: 0.9;
+  margin-bottom: 8px;
+}
+.bt-dip-pins { display: flex; gap: 8px; }
+.bt-dip-pin {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  min-width: 24px;
+  touch-action: manipulation;
+}
+.bt-dip-pin small { font: 600 9px/1 var(--font-mono); opacity: 0.85; }
+.bt-dip-slot {
+  width: 14px;
+  height: 28px;
+  border-radius: 3px;
+  background: #141518;
+  box-shadow: inset 0 2px 4px #000;
+  position: relative;
+}
+.bt-dip-nub {
+  position: absolute;
+  left: 2px;
+  bottom: 2px;
+  width: 10px;
+  height: 11px;
+  border-radius: 2px;
+  background: linear-gradient(#fff, #dcdfe4);
+  box-shadow: 0 1px 2px #0006;
+  transition: transform 0.11s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+.bt-dip-pin[aria-checked="true"] .bt-dip-nub { transform: translateY(-13px); }
+.bt-bank-readout {
+  margin-top: 16px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #1b1c1f;
+  color: #f4f5f7;
+  font: 500 12px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  text-align: center;
+  box-shadow: inset 0 2px 5px #0008;
+}

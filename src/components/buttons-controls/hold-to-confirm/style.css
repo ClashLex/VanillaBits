@@ -1,0 +1,86 @@
+/* 13 · Hold to Confirm Button */
+.vb-hold-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+}
+.vb-hold-btn {
+  position: relative;
+  height: 50px;
+  min-width: min(248px, 100%);
+  padding: 0 28px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: #101012;
+  color: #ffffff;
+  font: 600 14px/1 var(--font-sans);
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s;
+  --hold-p: 0;
+}
+.vb-hold-btn.holding { transform: scale(var(--hold-scale, 0.96)); border-color: var(--ink); }
+.vb-hold-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform-origin: left center;
+  transform: scaleX(var(--hold-p));
+  pointer-events: none;
+}
+.vb-hold-btn[data-dir="up"] .vb-hold-fill {
+  transform-origin: center bottom;
+  transform: scaleY(var(--hold-p));
+}
+.vb-hold-label, .vb-hold-label-inv {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  white-space: nowrap;
+}
+.vb-hold-label svg, .vb-hold-label-inv svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.vb-hold-label-inv {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  color: var(--bg);
+  pointer-events: none;
+  clip-path: inset(0 calc((1 - var(--hold-p)) * 100%) 0 0);
+}
+.vb-hold-btn[data-dir="up"] .vb-hold-label-inv {
+  clip-path: inset(calc((1 - var(--hold-p)) * 100%) 0 0 0);
+}
+.vb-hold-meter {
+  width: min(248px, 100%);
+  display: grid;
+  gap: 6px;
+}
+.vb-hold-bar { height: 2px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.vb-hold-bar span { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: left; transform: scaleX(var(--hold-p, 0)); }
+.vb-hold-status {
+  display: flex;
+  justify-content: space-between;
+  font: 500 11px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+}
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .vb-hold-btn {
+  background: #ffffff;
+  color: #09090b;
+  border-color: rgba(0, 0, 0, 0.22);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}

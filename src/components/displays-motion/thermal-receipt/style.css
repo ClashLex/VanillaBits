@@ -1,0 +1,137 @@
+/* Thermal Receipt Printer */
+.bt-printer {
+  width: min(330px, 100%);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.bt-printer-head {
+  width: 100%;
+  padding: 14px 16px 12px;
+  border-radius: 18px;
+  background: linear-gradient(#fff, #eef0f3);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #1b1c1f1e, 0 10px 20px -10px #1b1c1f2b;
+  position: relative;
+  z-index: 2;
+}
+.bt-printer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.bt-printer-model {
+  font: 600 10px/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  letter-spacing: 0.12em;
+  color: var(--muted, #5d6068);
+}
+.bt-printer-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #277f51;
+  box-shadow: 0 0 7px #277f5188;
+}
+.bt-printer-led.busy {
+  background: var(--hot, #f0522f);
+  box-shadow: 0 0 8px #f0522faa;
+}
+.bt-printer-slot {
+  height: 10px;
+  border-radius: 5px;
+  background: #141518;
+  box-shadow: inset 0 3px 5px #000, 0 1px 0 #fff;
+}
+.bt-receipt-well {
+  width: calc(100% - 26px);
+  margin-top: -5px;
+  overflow: hidden;
+  padding-bottom: 14px;
+}
+.bt-receipt-paper {
+  position: relative;
+  background: linear-gradient(180deg, #ede9dd 0%, #fffefa 14%, #fcf9f0 100%);
+  color: #24262b;
+  font: 500 11.5px/1.55 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  padding: 16px 16px 14px;
+  box-shadow: 0 10px 18px #1b1c1f1f, 0 0 0 1px #1b1c1f14;
+  transform-origin: top center;
+  transition: transform 0.3s cubic-bezier(0.32, 0, 0.67, 0), opacity 0.28s ease;
+}
+.bt-printer[data-tint="white"] .bt-receipt-paper {
+  background: linear-gradient(180deg, #eceef0 0%, #ffffff 14%, #fafafa 100%);
+}
+.bt-receipt-paper::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -7px;
+  height: 7px;
+  background: conic-gradient(from -45deg at 50% 0, transparent 0 90deg, #fcf9f0 0) 0 0 / 12px 12px repeat-x;
+  transform: rotate(180deg);
+}
+.bt-printer[data-tint="white"] .bt-receipt-paper::after {
+  background: conic-gradient(from -45deg at 50% 0, transparent 0 90deg, #fafafa 0) 0 0 / 12px 12px repeat-x;
+}
+.bt-receipt-paper.torn {
+  transform: translateY(115%) rotate(-7deg);
+  opacity: 0;
+}
+.bt-rc-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bt-rc-line.div {
+  border-top: 1px dashed #1b1c1f33;
+  margin: 6px 0;
+  height: 1px;
+}
+.bt-rc-line.tot { font-weight: 700; color: #1b1c1f; }
+.bt-rc-barcode {
+  display: block;
+  width: 100%;
+  height: 30px;
+  margin-top: 10px;
+}
+.bt-printer-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  margin-top: 12px;
+}
+.bt-key {
+  height: 54px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  font: 500 14.5px/1 var(--font-sans, "Schibsted Grotesk", system-ui, sans-serif);
+  color: #1b1c1f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  background: linear-gradient(#fff, #f3f4f5);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #1b1c1f1f, 0 var(--bt-travel, 5px) 0 #cfd1d5, 0 var(--bt-travel, 5px) 0 1px #1b1c1f26, 0 calc(var(--bt-travel, 5px) + 4px) 10px #1b1c1f26;
+  transition: transform 0.07s, box-shadow 0.07s;
+  user-select: none;
+  white-space: nowrap;
+}
+.bt-key.bt-key-hot {
+  background: linear-gradient(var(--bt-hot-top, #f0603f), var(--bt-hot-bot, #d8431f));
+  color: #fff;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 #ffffff66, 0 0 0 1px var(--bt-hot-rim, #a62f12), 0 var(--bt-travel, 5px) 0 var(--bt-hot-skirt, #a8341a), 0 var(--bt-travel, 5px) 0 1px var(--bt-hot-edge, #7e2410), 0 calc(var(--bt-travel, 5px) + 4px) 10px #1b1c1f33;
+}
+.bt-key:active, .bt-key.down {
+  transform: translateY(calc(var(--bt-travel, 5px) - 1px));
+  box-shadow: inset 0 2px 4px #1b1c1f1f, 0 0 0 1px #1b1c1f26, 0 1px 0 #cfd1d5, 0 2px 3px #1b1c1f26;
+}
+.bt-key.bt-key-hot:active, .bt-key.bt-key-hot.down {
+  box-shadow: inset 0 2px 5px #00000055, 0 0 0 1px var(--bt-hot-rim, #a62f12), 0 1px 0 var(--bt-hot-skirt, #a8341a), 0 2px 3px #1b1c1f33;
+}
+.bt-printer-actions .bt-key { height: 44px; font-size: 13.5px; }

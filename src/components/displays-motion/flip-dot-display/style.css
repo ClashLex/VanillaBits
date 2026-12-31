@@ -1,0 +1,67 @@
+/* Flip-Dot Display */
+.bt-machine {
+  width: min(560px, 100%);
+  margin-inline: auto;
+  padding: 12px 12px 16px;
+  border-radius: 22px;
+  background: linear-gradient(#fff, #eff0f2);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -3px 5px #1b1c1f12, 0 0 0 1px #1b1c1f18, 0 14px 28px -14px #1b1c1f38;
+}
+.bt-bezel {
+  border-radius: 13px;
+  padding: 8px;
+  background: #e3e4e6;
+  box-shadow: inset 0 3px 6px #1b1c1f33, inset 0 0 0 1px #1b1c1f12, 0 1px 0 #fff;
+}
+.bt-board {
+  display: block;
+  width: 100%;
+  aspect-ratio: 64 / 18;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.bt-keys {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.bt-keys-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bt-key {
+  height: 54px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  font: 500 14.5px/1 var(--font-sans, "Schibsted Grotesk", system-ui, sans-serif);
+  color: #1b1c1f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  background: linear-gradient(#fff, #f3f4f5);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #1b1c1f1f, 0 var(--bt-travel, 5px) 0 #cfd1d5, 0 var(--bt-travel, 5px) 0 1px #1b1c1f26, 0 calc(var(--bt-travel, 5px) + 4px) 10px #1b1c1f26;
+  transition: transform 0.07s, box-shadow 0.07s;
+  user-select: none;
+  white-space: nowrap;
+}
+.bt-key.bt-key-hot {
+  background: linear-gradient(var(--bt-hot-top, #f0603f), var(--bt-hot-bot, #d8431f));
+  color: #fff;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 #ffffff66, 0 0 0 1px var(--bt-hot-rim, #a62f12), 0 var(--bt-travel, 5px) 0 var(--bt-hot-skirt, #a8341a), 0 var(--bt-travel, 5px) 0 1px var(--bt-hot-edge, #7e2410), 0 calc(var(--bt-travel, 5px) + 4px) 10px #1b1c1f33;
+}
+.bt-key:active, .bt-key.down {
+  transform: translateY(calc(var(--bt-travel, 5px) - 1px));
+  box-shadow: inset 0 2px 4px #1b1c1f1f, 0 0 0 1px #1b1c1f26, 0 1px 0 #cfd1d5, 0 2px 3px #1b1c1f26;
+}
+.bt-key.bt-key-hot:active, .bt-key.bt-key-hot.down {
+  box-shadow: inset 0 2px 5px #00000055, 0 0 0 1px var(--bt-hot-rim, #a62f12), 0 1px 0 var(--bt-hot-skirt, #a8341a), 0 2px 3px #1b1c1f33;
+}
+@media (max-width: 560px) {
+  .bt-keys-3 { gap: 8px; }
+  .bt-keys-3 .bt-key {
+    height: 46px;
+    font-size: 13.5px;
+    padding: 0 8px;
+  }
+}

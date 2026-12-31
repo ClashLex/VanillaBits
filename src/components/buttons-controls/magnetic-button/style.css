@@ -1,0 +1,22 @@
+/* 03 · Magnetic Button (Untouched core) */
+.magnetic {
+  border: 0;
+  border-radius: 99px;
+  padding: 16px 34px;
+  background: #ffffff;
+  color: #000000;
+  font: 600 15px/1 var(--font-sans);
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s;
+}
+.magnetic.outline {
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--border-hi);
+}
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .magnetic:not(.outline) {
+  background: #09090b;
+  color: #fff;
+}

@@ -1,0 +1,413 @@
+/* Mechanical Odometer */
+.odo-chassis {
+  width: min(480px, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: 14px 14px 16px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #ffffff, #eef0f3);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -3px 5px rgba(27, 28, 31, 0.08),
+    0 0 0 1px rgba(27, 28, 31, 0.12),
+    0 16px 30px -14px rgba(27, 28, 31, 0.28);
+  font-family: var(--font-sans, "Schibsted Grotesk", system-ui, sans-serif);
+  color: #1b1c1f;
+  --odo-h: 64px;
+  --odo-dur: 460ms;
+}
+.odo-chassis *,
+.odo-chassis *::before,
+.odo-chassis *::after {
+  box-sizing: border-box;
+}
+.odo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+.odo-model {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 10px/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5b5f68;
+}
+.odo-screw {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #dcdfe4, #9ca0a9);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7), 0 0 0 1px rgba(27, 28, 31, 0.22);
+  position: relative;
+  flex: none;
+}
+.odo-screw::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 50%;
+  height: 1px;
+  background: rgba(27, 28, 31, 0.45);
+  transform: translateY(-50%) rotate(-32deg);
+}
+.odo-mode-pill {
+  font: 600 9.5px/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #5b5f68;
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: rgba(27, 28, 31, 0.06);
+  box-shadow: inset 0 1px 1px rgba(27, 28, 31, 0.08);
+}
+.odo-bezel {
+  border-radius: 15px;
+  padding: 9px;
+  background: linear-gradient(180deg, #25272d, #191b1f);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 1px 0 #ffffff;
+}
+.odo-window {
+  position: relative;
+  border-radius: 9px;
+  padding: 12px 10px;
+  background: #0d0e11;
+  box-shadow:
+    inset 0 8px 16px rgba(0, 0, 0, 0.78),
+    inset 0 -8px 16px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.odo-drums {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  max-width: 100%;
+}
+.odo-wheel {
+  position: relative;
+  flex: 0 1 50px;
+  min-width: 0;
+  width: 50px;
+  height: var(--odo-h);
+  border-radius: 7px;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    #0b0c0e 0%,
+    #23252b 22%,
+    #2e3138 48%,
+    #23252b 76%,
+    #090a0c 100%
+  );
+  box-shadow:
+    inset 0 10px 10px -6px rgba(0, 0, 0, 0.92),
+    inset 0 -10px 10px -6px rgba(0, 0, 0, 0.92),
+    inset 1px 0 0 rgba(255, 255, 255, 0.09),
+    inset -1px 0 0 rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(0, 0, 0, 0.85);
+}
+.odo-wheel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.62) 0%,
+    rgba(0, 0, 0, 0.14) 22%,
+    rgba(255, 255, 255, 0.07) 46%,
+    rgba(255, 255, 255, 0) 54%,
+    rgba(0, 0, 0, 0.16) 78%,
+    rgba(0, 0, 0, 0.68) 100%
+  );
+}
+.odo-strip {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+.odo-digit {
+  height: var(--odo-h);
+  flex: none;
+  display: grid;
+  place-items: center;
+  font: 700 34px/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+  color: #f4f5f7;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  user-select: none;
+}
+.odo-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f0522f;
+  align-self: flex-end;
+  margin-bottom: 10px;
+  flex: none;
+  box-shadow: 0 0 8px rgba(240, 82, 47, 0.65);
+}
+/* Tenths drum accent */
+.odo-wheel.odo-wheel-tenths {
+  background: linear-gradient(
+    180deg,
+    #6b1909 0%,
+    #cb3a1b 22%,
+    #ee5432 48%,
+    #c93819 76%,
+    #5c1406 100%
+  );
+}
+.odo-wheel.odo-wheel-tenths .odo-digit {
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(74, 15, 4, 0.72);
+}
+/* Glass lens specular glaze */
+.odo-glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 26%, transparent 32%),
+    linear-gradient(118deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 26%, transparent 27%);
+}
+
+/* Ivory style */
+.odo-chassis[data-style="ivory"] .odo-window {
+  background: #1b1a17;
+}
+.odo-chassis[data-style="ivory"] .odo-wheel {
+  background: linear-gradient(
+    180deg,
+    #b8b09d 0%,
+    #ece6d6 22%,
+    #f9f5ea 48%,
+    #e5decb 76%,
+    #aca390 100%
+  );
+  box-shadow:
+    inset 0 10px 10px -6px rgba(45, 38, 26, 0.55),
+    inset 0 -10px 10px -6px rgba(45, 38, 26, 0.58),
+    inset 1px 0 0 rgba(255, 255, 255, 0.8),
+    inset -1px 0 0 rgba(45, 38, 26, 0.25),
+    0 0 0 1px rgba(27, 25, 20, 0.65);
+}
+.odo-chassis[data-style="ivory"] .odo-wheel::after {
+  background: linear-gradient(
+    180deg,
+    rgba(35, 30, 20, 0.34) 0%,
+    rgba(35, 30, 20, 0.05) 22%,
+    rgba(255, 255, 255, 0.22) 48%,
+    rgba(35, 30, 20, 0.08) 78%,
+    rgba(35, 30, 20, 0.38) 100%
+  );
+}
+.odo-chassis[data-style="ivory"] .odo-digit {
+  color: #1f1d19;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+.odo-chassis[data-style="ivory"] .odo-wheel.odo-wheel-tenths {
+  background: linear-gradient(
+    180deg,
+    #7f1f0c 0%,
+    #d43f1f 22%,
+    #f0522f 48%,
+    #cf3c1c 76%,
+    #6e1808 100%
+  );
+}
+.odo-chassis[data-style="ivory"] .odo-wheel.odo-wheel-tenths .odo-digit {
+  color: #fffaf5;
+  text-shadow: 0 1px 2px rgba(72, 16, 5, 0.55);
+}
+
+/* Nixie Tube style */
+.odo-chassis[data-style="nixie"] .odo-bezel {
+  background: linear-gradient(180deg, #1b1716, #110e0d);
+}
+.odo-chassis[data-style="nixie"] .odo-window {
+  background:
+    radial-gradient(ellipse at 50% 85%, rgba(255, 114, 24, 0.14), transparent 64%),
+    #090706;
+  padding: 14px 10px;
+}
+.odo-chassis[data-style="nixie"] .odo-drums {
+  gap: 7px;
+}
+.odo-chassis[data-style="nixie"] .odo-wheel {
+  border-radius: 16px 16px 8px 8px;
+  background:
+    radial-gradient(ellipse at 50% 56%, rgba(255, 115, 24, 0.18), rgba(20, 12, 8, 0.94) 68%),
+    linear-gradient(180deg, #1d1715 0%, #0d0a09 55%, #160e0a 100%);
+  box-shadow:
+    inset 0 2px 6px rgba(255, 210, 165, 0.18),
+    inset 0 -8px 12px rgba(255, 102, 20, 0.22),
+    inset 1px 0 0 rgba(255, 255, 255, 0.14),
+    inset -1px 0 0 rgba(255, 255, 255, 0.08),
+    0 0 0 1px rgba(255, 146, 72, 0.22),
+    0 4px 14px rgba(0, 0, 0, 0.85);
+}
+.odo-chassis[data-style="nixie"] .odo-wheel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(60deg, rgba(255, 185, 120, 0.07) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-60deg, rgba(255, 185, 120, 0.07) 0 1px, transparent 1px 6px);
+  opacity: 0.72;
+}
+.odo-chassis[data-style="nixie"] .odo-wheel::after {
+  z-index: 3;
+  background:
+    linear-gradient(180deg, rgba(8, 5, 4, 0.88) 0%, rgba(8, 5, 4, 0.1) 24%, transparent 50%, rgba(8, 5, 4, 0.12) 76%, rgba(8, 5, 4, 0.92) 100%),
+    linear-gradient(100deg, rgba(255, 255, 255, 0.18) 0%, transparent 28%);
+}
+.odo-chassis[data-style="nixie"] .odo-digit {
+  font-weight: 500;
+  color: #ffbd6b;
+  text-shadow:
+    0 0 4px #fff1d0,
+    0 0 10px #ff8c24,
+    0 0 22px rgba(255, 92, 16, 0.95),
+    0 0 34px rgba(255, 68, 0, 0.65);
+}
+.odo-chassis[data-style="nixie"] .odo-wheel.odo-wheel-tenths {
+  background:
+    radial-gradient(ellipse at 50% 56%, rgba(255, 72, 32, 0.24), rgba(22, 10, 8, 0.95) 68%),
+    linear-gradient(180deg, #211412 0%, #100807 55%, #1c0c09 100%);
+  box-shadow:
+    inset 0 2px 6px rgba(255, 180, 155, 0.18),
+    inset 0 -8px 12px rgba(240, 82, 47, 0.34),
+    0 0 0 1px rgba(240, 82, 47, 0.34),
+    0 4px 14px rgba(0, 0, 0, 0.85);
+}
+.odo-chassis[data-style="nixie"] .odo-wheel.odo-wheel-tenths .odo-digit {
+  color: #ff9c7a;
+  text-shadow:
+    0 0 4px #ffe4d8,
+    0 0 11px #ff572e,
+    0 0 24px rgba(240, 62, 24, 0.95);
+}
+.odo-chassis[data-style="nixie"] .odo-dot {
+  background: #ff9638;
+  box-shadow: 0 0 6px #ffe3b8, 0 0 14px #ff6e14;
+}
+
+/* Tactile hardware keys */
+.odo-keys {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.odo-key {
+  height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 11px;
+  font: 600 13px/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  color: #1b1c1f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: linear-gradient(180deg, #ffffff, #f2f3f5);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 1px rgba(27, 28, 31, 0.14),
+    0 4px 0 #cfd1d6,
+    0 4px 0 1px rgba(27, 28, 31, 0.16),
+    0 8px 10px rgba(27, 28, 31, 0.15);
+  transition: transform 0.07s, box-shadow 0.07s;
+  user-select: none;
+  white-space: nowrap;
+  min-width: 0;
+}
+.odo-key.odo-key-hot {
+  background: linear-gradient(180deg, #f26241, #d8431f);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 0 0 1px #a62f12,
+    0 4px 0 #a8341a,
+    0 4px 0 1px #7e2410,
+    0 8px 10px rgba(27, 28, 31, 0.22);
+}
+.odo-key:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 4px rgba(27, 28, 31, 0.14),
+    0 0 0 1px rgba(27, 28, 31, 0.18),
+    0 1px 0 #cfd1d6,
+    0 2px 3px rgba(27, 28, 31, 0.15);
+}
+.odo-key.odo-key-hot:active {
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.35),
+    0 0 0 1px #a62f12,
+    0 1px 0 #a8341a,
+    0 2px 3px rgba(27, 28, 31, 0.2);
+}
+.odo-key:focus-visible {
+  outline: 2px solid #f0522f;
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .odo-chassis { padding: 12px 12px 14px; border-radius: 18px; --odo-h: 54px; }
+  .odo-bezel { padding: 7px; border-radius: 12px; }
+  .odo-window { padding: 10px 8px; }
+  .odo-digit { font-size: 28px; }
+  .odo-keys { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .odo-key { height: 40px; font-size: 12px; padding: 0 6px; }
+}
+@container (max-width: 460px) {
+  .odo-chassis { padding: 12px 12px 14px; border-radius: 18px; --odo-h: 54px; }
+  .odo-bezel { padding: 7px; border-radius: 12px; }
+  .odo-window { padding: 10px 8px; }
+  .odo-digit { font-size: 28px; }
+  .odo-keys { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .odo-key { height: 40px; font-size: 12px; padding: 0 6px; }
+}
+@media (max-width: 360px) {
+  .odo-chassis { padding: 10px 10px 12px; --odo-h: 46px; }
+  .odo-drums { gap: 4px; }
+  .odo-digit { font-size: 23px; }
+  .odo-keys { gap: 6px; }
+  .odo-key { height: 38px; font-size: 11.5px; }
+}
+@container (max-width: 340px) {
+  .odo-chassis { padding: 10px 10px 12px; --odo-h: 46px; }
+  .odo-drums { gap: 4px; }
+  .odo-digit { font-size: 23px; }
+  .odo-keys { gap: 6px; }
+  .odo-key { height: 38px; font-size: 11.5px; }
+}
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .odo-chassis {
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -3px 5px rgba(27, 28, 31, 0.08),
+    0 0 0 1px rgba(27, 28, 31, 0.14),
+    0 18px 34px -16px rgba(27, 28, 31, 0.3);
+}

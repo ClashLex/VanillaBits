@@ -18,7 +18,36 @@ const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
 const CHROME_BIN = '/usr/bin/google-chrome';
 const SUBPATH_PREFIX = '/VanillaBits';
-const EXPECTED_COMPONENT_COUNT = 33;
+const EXPECTED_COMPONENT_COUNT = 46;
+const EXPECTED_CATEGORY_COUNTS = {
+  'buttons-controls': 12,
+  'cards-tactile': 12,
+  'displays-motion': 12,
+  'text-animations': 5,
+  'backgrounds': 5,
+};
+const NEW_13_COMPONENTS = [
+  'pull-cord-switch',
+  'slide-to-commit',
+  'option-wheel',
+  'mechanical-odometer',
+  'phosphor-oscilloscope',
+  'comparison-slider',
+  'terminal-replay',
+  'pin-screen',
+  'tear-off-ticket',
+  'ink-signature-pad',
+  'magnet-lines',
+  'radar-sweep',
+  'dither-matrix',
+];
+const NEW_RAF_IDLE_COMPONENTS = [
+  { id: 'phosphor-oscilloscope', requireActiveTicks: true },
+  { id: 'pin-screen', requireActiveTicks: false, interact: true },
+  { id: 'magnet-lines', requireActiveTicks: true },
+  { id: 'radar-sweep', requireActiveTicks: true },
+  { id: 'dither-matrix', requireActiveTicks: true },
+];
 const ELEMENT_JS_COMPONENTS = new Set(['elastic-slider', 'radial-launcher']);
 
 const MIME_TYPES = {
@@ -328,6 +357,7 @@ const MOBILE_OVERFLOW_COMPONENTS = [
   'spotlight-card',
   'tilted-card',
   'brutal-deck',
+  ...NEW_13_COMPONENTS,
 ];
 
 /* ============================================================================
@@ -346,7 +376,7 @@ async function runStaticChecks() {
     '.nojekyll exists'
   );
 
-  // 2. Import src/core/registry.js and verify all 32 component folders
+  // 2. Import src/core/registry.js and verify all 46 component folders & category counts
   const registryPath = path.join(REPO_ROOT, 'src', 'core', 'registry.js');
   let registryMod = null;
   let REGISTRY = [];
@@ -356,11 +386,29 @@ async function runStaticChecks() {
     REGISTRY = Array.isArray(registryMod.REGISTRY) ? registryMod.REGISTRY : [];
     ORDER = Array.isArray(registryMod.ORDER) ? registryMod.ORDER : REGISTRY.map((r) => r.id);
     const hasDropdown = REGISTRY.some((r) => r.id === 'dropdown' && r.category === 'buttons-controls');
+    const actualCats = {};
+    for (const r of REGISTRY) {
+      actualCats[r.category] = (actualCats[r.category] || 0) + 1;
+    }
+    const catMismatches = [];
+    for (const [cat, expectedCount] of Object.entries(EXPECTED_CATEGORY_COUNTS)) {
+      const got = actualCats[cat] || 0;
+      if (got !== expectedCount) catMismatches.push(`${cat}: got ${got}, expected ${expectedCount}`);
+    }
+    for (const [cat, got] of Object.entries(actualCats)) {
+      if (!(cat in EXPECTED_CATEGORY_COUNTS)) catMismatches.push(`unexpected category ${cat}: ${got}`);
+    }
     assertCheck(
       REGISTRY.length === EXPECTED_COMPONENT_COUNT && hasDropdown,
       'static:registry-count',
       `Expected ${EXPECTED_COMPONENT_COUNT} REGISTRY entries including buttons-controls/dropdown, got ${REGISTRY.length} (hasDropdown=${hasDropdown})`,
       `${REGISTRY.length} components in REGISTRY (including buttons-controls/dropdown)`
+    );
+    assertCheck(
+      catMismatches.length === 0,
+      'static:registry-category-counts',
+      catMismatches.join(', '),
+      Object.entries(EXPECTED_CATEGORY_COUNTS).map(([k, v]) => `${k}=${v}`).join(', ')
     );
   } catch (err) {
     recordFail('static:registry-import', `Failed to import src/core/registry.js: ${err.message}`);
@@ -670,7 +718,29 @@ async function runStaticChecks() {
     'assets/logo.svg, assets/logo-dark.svg, and assets/logo-mark.svg are valid square 64x64 SVGs with 0 <text> tags and 0 external http(s):// refs'
   );
 
-  // 9. README.md <picture> light/dark logo, live demo URL, and all 33 component deep-links
+  // 9. LICENSE exists at repo root and contains MIT License
+  const licensePath = path.join(REPO_ROOT, 'LICENSE');
+  const licenseText = fs.existsSync(licensePath) && fs.statSync(licensePath).isFile()
+    ? fs.readFileSync(licensePath, 'utf8')
+    : '';
+  assertCheck(
+    Boolean(licenseText) && /\bMIT License\b/.test(licenseText),
+    'static:license',
+    !licenseText ? 'LICENSE missing at repository root' : 'LICENSE does not contain "MIT License"',
+    'LICENSE exists and contains MIT License'
+  );
+
+  // 10. assets/preview.svg exists, is valid SVG, and has zero external http(s):// refs
+  const previewSvgPath = path.join(REPO_ROOT, 'assets', 'preview.svg');
+  const previewSvgErrors = validateSvgFile(previewSvgPath, { requireSquare64: false, forbidText: false });
+  assertCheck(
+    previewSvgErrors.length === 0,
+    'static:preview-svg',
+    previewSvgErrors.length ? `assets/preview.svg: ${previewSvgErrors.join('; ')}` : '',
+    'assets/preview.svg is valid SVG with 0 external http(s):// refs'
+  );
+
+  // 11. README.md <picture> light/dark logo, preview.svg, LICENSE, live demo URL, and all 46 component deep-links
   const readmePath = path.join(REPO_ROOT, 'README.md');
   const readmeErrors = [];
   if (!fs.existsSync(readmePath) || !fs.statSync(readmePath).isFile()) {
@@ -684,11 +754,17 @@ async function runStaticChecks() {
     if (!hasLogoPicture) {
       readmeErrors.push('missing <picture> block referencing both assets/logo-dark.svg and assets/logo.svg');
     }
+    if (!/(?:\.\/)?assets\/preview\.svg\b/.test(readme)) {
+      readmeErrors.push('missing reference to assets/preview.svg');
+    }
+    if (!/\bLICENSE\b/.test(readme)) {
+      readmeErrors.push('missing reference to LICENSE');
+    }
     if (!readme.includes('https://clashlex.github.io/VanillaBits/')) {
       readmeErrors.push('missing reference to https://clashlex.github.io/VanillaBits/');
     }
     const missingDeepLinks = [];
-    const requiredIds = new Set([...REGISTRY.map((e) => e.id), 'dropdown']);
+    const requiredIds = new Set([...REGISTRY.map((e) => e.id), 'dropdown', ...NEW_13_COMPONENTS]);
     for (const id of requiredIds) {
       const re = new RegExp(`https://clashlex\\.github\\.io/VanillaBits/#${escapeRegex(id)}(?![a-z0-9_-])`, 'i');
       if (!re.test(readme)) missingDeepLinks.push(id);
@@ -701,10 +777,10 @@ async function runStaticChecks() {
     readmeErrors.length === 0,
     'static:readme',
     readmeErrors.join(' | '),
-    `README.md has <picture> (logo-dark.svg + logo.svg), live URL, and all ${REGISTRY.length} component deep-links (including #dropdown)`
+    `README.md has <picture> (logo-dark.svg + logo.svg), assets/preview.svg, LICENSE, live URL, and all ${REGISTRY.length} component deep-links`
   );
 
-  // 10. index.html references relative ./assets/logo-mark.svg
+  // 12. index.html references relative ./assets/logo-mark.svg
   const hasRelativeLogoMark = /(?:href|src)\s*=\s*["']\.\/assets\/logo-mark\.svg["']/i.test(indexHtml);
   assertCheck(
     fs.existsSync(indexHtmlPath) && hasRelativeLogoMark,
@@ -1248,7 +1324,7 @@ async function runBrowserChecks(REGISTRY, ORDER) {
       `${beforeHud.id} -> ${afterHud.id}; #vb-top-hud updated to "${afterHud.hud.trim()}"`
     );
 
-    // 4. Visit ALL 33 components
+    // 4. Visit ALL 46 components
     const allViewFailures = [];
     for (const entry of REGISTRY) {
       currentPhase = `component:${entry.id}`;
@@ -1310,7 +1386,7 @@ async function runBrowserChecks(REGISTRY, ORDER) {
 
     assertCheck(
       allViewFailures.length === 0,
-      'live:all-33-components',
+      'live:all-46-components',
       allViewFailures.join(' || '),
       `visited all ${REGISTRY.length} components: complete code snippets, 0 stubs, 0 errors`
     );
@@ -1448,6 +1524,66 @@ async function runBrowserChecks(REGISTRY, ORDER) {
         'live:bug4-raf-spotlight-card',
         `activeTicks=${spotActiveTicks} (expected >0), idleTicksAfterLeave=${spotIdleTicks} (expected 0)`,
         `ambient active=${spotActiveTicks} ticks, after leaving to shiny-text=0 ticks`
+      );
+    }
+
+    // 6b-2. New canvas/animated components rAF idling check (Bug 4)
+    for (const target of NEW_RAF_IDLE_COMPONENTS) {
+      currentPhase = `bug4-raf:${target.id}`;
+      const navOk = await cdp.evalJson(`(() => {
+        const btn = document.querySelector('.nav-item[data-view=${JSON.stringify(target.id)}]');
+        if (!btn) return false;
+        btn.scrollIntoView({ block: 'center' });
+        btn.click();
+        return true;
+      })()`);
+      if (!navOk) {
+        recordFail(`live:bug4-raf-${target.id}`, `missing sidebar .nav-item[data-view="${target.id}"]`);
+        continue;
+      }
+      await cdp.waitFor(`Boolean(document.querySelector('#view-${target.id}.active'))`, 10000);
+      await sleep(100);
+
+      if (target.interact) {
+        await cdp.evalJson(`(() => {
+          const view = document.querySelector('#view-${target.id}');
+          const canvas = view?.querySelector('.stage canvas');
+          if (canvas) {
+            const r = canvas.getBoundingClientRect();
+            const ev = new PointerEvent('pointermove', {
+              clientX: r.left + r.width * 0.5,
+              clientY: r.top + r.height * 0.5,
+              bubbles: true,
+            });
+            canvas.dispatchEvent(ev);
+          }
+          const stampBtn = [...(view?.querySelectorAll('.stage button') || [])].find((b) =>
+            /vb|wave|ring/i.test((b.textContent || '').trim())
+          );
+          if (stampBtn) stampBtn.click();
+        })()`);
+        await sleep(50);
+      }
+
+      await cdp.evalJson(`window.__vbRafCount = 0`);
+      await sleep(250);
+      const activeTicks = await cdp.evalJson(`window.__vbRafCount`);
+
+      await cdp.evalJson(`document.querySelector('.nav-item[data-view="shiny-text"]')?.click()`);
+      await cdp.waitFor(`Boolean(document.querySelector('#view-shiny-text.active'))`, 10000);
+      await sleep(150);
+      await cdp.evalJson(`window.__vbRafCount = 0`);
+      await sleep(250);
+      const idleTicks = await cdp.evalJson(`window.__vbRafCount`);
+
+      const ok = target.requireActiveTicks
+        ? activeTicks > 0 && idleTicks === 0
+        : idleTicks === 0;
+      assertCheck(
+        ok,
+        `live:bug4-raf-${target.id}`,
+        `activeTicks=${activeTicks}${target.requireActiveTicks ? ' (expected >0)' : ''}, idleTicksAfterLeave=${idleTicks} (expected 0)`,
+        `active=${activeTicks} ticks, after leaving to shiny-text=0 ticks`
       );
     }
 
@@ -2157,7 +2293,7 @@ async function runBrowserChecks(REGISTRY, ORDER) {
       );
     }
 
-    // 7b. At 375x812, check all 16 representative tactile, wide & new components for 0 horizontal overflow
+    // 7b. At 375x812, check all 29 representative tactile, wide & new roadmap components for 0 horizontal overflow
     currentPhase = 'mobile-375-components';
     await setViewport(cdp, 375, 812, { mobile: true, waitMs: 150 });
     const mobileCompOverflows = [];
@@ -2219,7 +2355,7 @@ async function runBrowserChecks(REGISTRY, ORDER) {
       mobileCompOverflows.length === 0,
       'live:mobile-375-components',
       mobileCompOverflows.join(' | '),
-      `all ${MOBILE_OVERFLOW_COMPONENTS.length} representative components had 0 horizontal overflow at 375x812`
+      `all ${MOBILE_OVERFLOW_COMPONENTS.length} components (including all 13 new roadmap components) had 0 horizontal overflow at 375x812`
     );
 
     // 8. Desktop Mode Switching CDP checks

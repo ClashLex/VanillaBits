@@ -1,0 +1,151 @@
+.vb-ml-stage {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  height: 320px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background:
+    radial-gradient(ellipse 72% 62% at 50% 0%, rgba(255, 255, 255, 0.055), transparent 70%),
+    linear-gradient(180deg, #0a0b0e 0%, #060608 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 18px 40px -22px rgba(0, 0, 0, 0.78);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  justify-self: stretch;
+  padding: 20px;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.vb-ml-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.vb-ml-copy {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 420px);
+  max-width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  padding: 18px 26px;
+  border-radius: 18px;
+  background: radial-gradient(ellipse 74% 74% at 50% 50%, rgba(7, 8, 10, 0.88) 0%, rgba(7, 8, 10, 0.6) 58%, transparent 100%);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.vb-ml-eyebrow {
+  font: 500 10px/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #f0522f;
+}
+
+.vb-ml-copy strong {
+  font-size: clamp(1.22rem, 4.6cqi, 1.85rem);
+  line-height: 1.14;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--ink, #fafafa);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
+}
+
+.vb-ml-copy span:last-child {
+  font: 400 clamp(11px, 2.8cqi, 12px)/1.45 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  color: var(--muted, #a1a1aa);
+  overflow-wrap: break-word;
+  max-width: 34ch;
+}
+
+.vb-ml-readout {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  z-index: 2;
+  pointer-events: none;
+  font: 500 10px/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.42);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+  .vb-ml-stage {
+    height: 256px;
+    padding: 16px 14px;
+    border-radius: 12px;
+  }
+  .vb-ml-copy {
+    padding: 14px 16px;
+  }
+}
+
+@container (max-width: 460px) {
+  .vb-ml-stage {
+    height: 252px;
+    padding: 14px 12px;
+    border-radius: 12px;
+  }
+  .vb-ml-copy {
+    padding: 14px 14px;
+  }
+  .vb-ml-readout {
+    display: none;
+  }
+}
+
+@media (max-width: 412px) {
+  .vb-ml-stage {
+    height: 240px;
+    padding: 12px 10px;
+  }
+  .vb-ml-copy {
+    padding: 12px 10px;
+  }
+}
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .vb-ml-stage {
+  border-color: rgba(15, 23, 42, 0.1);
+  background:
+    radial-gradient(ellipse 72% 62% at 50% 0%, rgba(15, 23, 42, 0.035), transparent 70%),
+    linear-gradient(180deg, #fafbfc 0%, #f1f3f6 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 12px 28px -18px rgba(15, 23, 42, 0.14);
+}
+
+.stage[data-stage-theme="light"] .vb-ml-copy {
+  background: radial-gradient(ellipse 74% 74% at 50% 50%, rgba(246, 248, 250, 0.92) 0%, rgba(246, 248, 250, 0.65) 58%, transparent 100%);
+}
+
+.stage[data-stage-theme="light"] .vb-ml-copy strong {
+  color: #09090b;
+  text-shadow: 0 1px 12px rgba(255, 255, 255, 0.92);
+}
+
+.stage[data-stage-theme="light"] .vb-ml-copy span:last-child {
+  color: #52525b;
+}
+
+.stage[data-stage-theme="light"] .vb-ml-eyebrow {
+  color: #d94120;
+}
+
+.stage[data-stage-theme="light"] .vb-ml-readout {
+  color: rgba(9, 9, 11, 0.42);
+}

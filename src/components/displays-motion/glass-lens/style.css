@@ -2,6 +2,8 @@
 .nx-lens-wrap {
   container-type: inline-size;
   width: min(420px, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
   margin-inline: auto;
 }
 .nx-lens {
@@ -35,6 +37,13 @@
   background: #ffffff12;
   -webkit-mask: radial-gradient(circle var(--lens-r, 76px) at var(--x) var(--y), #0000 98%, #000 100%);
   mask: radial-gradient(circle var(--lens-r, 76px) at var(--x) var(--y), #0000 98%, #000 100%);
+}
+
+@media (max-width: 440px) {
+  .nx-lens { height: 176px; border-radius: 18px; }
+}
+@container (max-width: 360px) {
+  .nx-lens { height: 176px; border-radius: 18px; }
 }
 
 /* Stage light polarity */

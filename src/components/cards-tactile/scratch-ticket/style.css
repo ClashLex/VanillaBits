@@ -1,6 +1,8 @@
 /* Scratch-Off Ticket */
 .bt-ticket-wrap {
   width: min(390px, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
@@ -77,4 +79,15 @@
   color: var(--muted, #5d6068);
   min-width: 34px;
   text-align: right;
+}
+
+@media (max-width: 440px) {
+  .bt-ticket-under { padding: 10px 12px; margin: 8px; gap: 4px; }
+  .bt-ticket-code { font-size: clamp(18px, 6.5cqi, 24px); }
+  .bt-ticket-sub { font-size: 12px; }
+}
+@container (max-width: 380px) {
+  .bt-ticket-under { padding: 10px 12px; margin: 8px; gap: 4px; }
+  .bt-ticket-code { font-size: clamp(18px, 6.5cqi, 24px); }
+  .bt-ticket-sub { font-size: 12px; }
 }

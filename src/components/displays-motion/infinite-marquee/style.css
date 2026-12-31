@@ -2,6 +2,7 @@
 .vb-mq-stack {
   width: 100%;
   max-width: 100%;
+  box-sizing: border-box;
   justify-self: stretch;
   display: grid;
   gap: var(--mq-gap, 14px);
@@ -11,6 +12,7 @@
   position: relative;
   width: 100%;
   max-width: 100%;
+  box-sizing: border-box;
   overflow: hidden;
   display: flex;
   gap: var(--mq-gap, 14px);
@@ -21,7 +23,7 @@
 .vb-mq-viewport[data-vertical="true"] {
   flex-direction: column;
   height: 260px;
-  max-width: 340px;
+  max-width: min(340px, 100%);
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
 }
@@ -53,6 +55,7 @@
 .vb-mq-card {
   flex: 0 0 auto;
   width: 218px;
+  box-sizing: border-box;
   padding: 14px 16px;
   border-radius: 12px;
   border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
@@ -81,6 +84,17 @@
 .vb-mq-card span {
   font: 400 11.5px/1.35 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
   color: var(--muted, #a1a1aa);
+}
+
+@media (max-width: 480px) {
+  .vb-mq-card { width: 178px; padding: 12px 14px; }
+  .vb-mq-viewport[data-vertical="true"] { height: 220px; }
+  .vb-mq-viewport[data-vertical="true"] .vb-mq-card { width: 100%; }
+}
+@container (max-width: 420px) {
+  .vb-mq-card { width: 178px; padding: 12px 14px; }
+  .vb-mq-viewport[data-vertical="true"] { height: 220px; }
+  .vb-mq-viewport[data-vertical="true"] .vb-mq-card { width: 100%; }
 }
 
 /* Stage light polarity */

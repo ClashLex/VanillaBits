@@ -2,6 +2,8 @@
 .nx-deck {
   position: relative;
   width: min(250px, 80%);
+  max-width: 100%;
+  box-sizing: border-box;
   height: 240px;
   touch-action: none;
   cursor: grab;
@@ -34,6 +36,7 @@
 .nx-deck div {
   position: absolute;
   inset: 0;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -59,6 +62,15 @@
   transform: translate(calc(var(--bd-offset) * 2), calc(var(--bd-offset) * -2)) rotate(calc(var(--bd-tilt) * 2));
 }
 .nx-deck small { font-size: 14px; font-weight: 500; }
+
+@media (max-width: 440px) {
+  .nx-deck { width: min(220px, calc(100% - 36px)); height: 210px; --bd-offset: 8px; }
+  .nx-deck div { padding: 16px; font-size: 24px; }
+}
+@container (max-width: 380px) {
+  .nx-deck { width: min(220px, calc(100% - 36px)); height: 210px; --bd-offset: 8px; }
+  .nx-deck div { padding: 16px; font-size: 24px; }
+}
 
 /* Stage light polarity */
 .stage[data-stage-theme="light"] .nx-deck[data-palette="monochrome"] {

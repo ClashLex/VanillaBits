@@ -1,6 +1,8 @@
 /* Analog VU Meter */
 .bt-vu-chassis {
   width: min(440px, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
   margin-inline: auto;
   padding: 14px;
   border-radius: 22px;
@@ -109,6 +111,7 @@
   transition: transform 0.07s, box-shadow 0.07s;
   user-select: none;
   white-space: nowrap;
+  min-width: 0;
 }
 .bt-key.bt-key-hot {
   background: linear-gradient(var(--bt-hot-top, #f0603f), var(--bt-hot-bot, #d8431f));
@@ -131,4 +134,19 @@
 }
 @media (max-width: 680px) {
   .bt-vu-keys { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 520px) {
+  .bt-vu-chassis { padding: 12px; border-radius: 18px; }
+  .bt-vu-bezel { padding: 6px; border-radius: 12px; }
+  .bt-vu-keys { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bt-vu-keys .bt-key { height: 42px; font-size: 13px; padding: 0 6px; }
+}
+@media (max-width: 400px) {
+  .bt-vu-chassis { padding: 10px; border-radius: 18px; }
+  .bt-vu-bezel { padding: 6px; border-radius: 12px; }
+  .bt-vu-keys .bt-key { height: 42px; font-size: 13px; padding: 0 6px; }
+}
+@container (max-width: 340px) {
+  .bt-vu-chassis { padding: 10px; }
+  .bt-vu-keys { gap: 6px; }
 }

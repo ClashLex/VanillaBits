@@ -10,9 +10,17 @@
   text-align: center;
   width: min(100%, 28ch);
   max-width: 100%;
+  box-sizing: border-box;
   overflow-wrap: break-word;
 }
 .decrypt-stage-text .enc { color: var(--accent); opacity: 0.65; }
+
+@media (max-width: 480px) {
+  .decrypt-stage-text { padding: 12px 14px; font-size: clamp(0.95rem, 4.6cqi, 1.35rem); }
+}
+@container (max-width: 440px) {
+  .decrypt-stage-text { padding: 12px 14px; font-size: clamp(0.95rem, 4.6cqi, 1.35rem); }
+}
 
 /* Stage light polarity */
 .stage[data-stage-theme="light"] .decrypt-box {

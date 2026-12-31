@@ -4,6 +4,8 @@
   display: grid;
   place-items: center;
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .nx-flap {
   display: flex;
@@ -14,6 +16,7 @@
   background: #161616;
   cursor: pointer;
   max-width: 100%;
+  box-sizing: border-box;
   --flap-ms: 60ms;
 }
 .nx-flap span {
@@ -32,6 +35,15 @@
 }
 @keyframes nx-clack {
   50% { transform: scaleY(0.82); }
+}
+
+@media (max-width: 480px) {
+  .nx-flap { padding: 10px 8px; gap: 3px; border-radius: 12px; }
+  .nx-flap span { width: min(34px, 8.2cqi); font-size: min(24px, 5.8cqi); }
+}
+@container (max-width: 400px) {
+  .nx-flap { padding: 10px 8px; gap: 3px; border-radius: 12px; }
+  .nx-flap span { width: min(34px, 8.2cqi); font-size: min(24px, 5.8cqi); }
 }
 
 /* Stage light polarity */

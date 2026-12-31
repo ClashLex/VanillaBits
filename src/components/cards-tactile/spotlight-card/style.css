@@ -4,6 +4,8 @@
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 14px;
   width: min(560px, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .spot-card {
   position: relative;
@@ -14,6 +16,7 @@
   overflow: hidden;
   display: grid;
   gap: 8px;
+  box-sizing: border-box;
   cursor: pointer;
   user-select: none;
   color: var(--ink, #fafafa);
@@ -71,6 +74,11 @@
 
 @media (max-width: 560px) {
   .spot-grid { grid-template-columns: minmax(0, 1fr); }
+  .spot-card { padding: 18px; }
+}
+@container (max-width: 520px) {
+  .spot-grid { grid-template-columns: minmax(0, 1fr); }
+  .spot-card { padding: 18px; }
 }
 
 /* Stage light polarity */

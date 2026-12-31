@@ -1,6 +1,8 @@
 /* Flip-Dot Display */
 .bt-machine {
   width: min(560px, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
   margin-inline: auto;
   padding: 12px 12px 16px;
   border-radius: 22px;
@@ -43,6 +45,7 @@
   transition: transform 0.07s, box-shadow 0.07s;
   user-select: none;
   white-space: nowrap;
+  min-width: 0;
 }
 .bt-key.bt-key-hot {
   background: linear-gradient(var(--bt-hot-top, #f0603f), var(--bt-hot-bot, #d8431f));
@@ -64,4 +67,24 @@
     font-size: 13.5px;
     padding: 0 8px;
   }
+}
+@container (max-width: 520px) {
+  .bt-keys-3 { gap: 8px; }
+  .bt-keys-3 .bt-key {
+    height: 46px;
+    font-size: 13.5px;
+    padding: 0 8px;
+  }
+}
+@media (max-width: 380px) {
+  .bt-machine { padding: 10px 10px 14px; border-radius: 18px; }
+  .bt-bezel { padding: 6px; border-radius: 10px; }
+  .bt-keys-3 { gap: 6px; }
+  .bt-keys-3 .bt-key { height: 42px; font-size: 12px; padding: 0 4px; }
+}
+@container (max-width: 340px) {
+  .bt-machine { padding: 10px 10px 14px; border-radius: 18px; }
+  .bt-bezel { padding: 6px; border-radius: 10px; }
+  .bt-keys-3 { gap: 6px; }
+  .bt-keys-3 .bt-key { height: 42px; font-size: 12px; padding: 0 4px; }
 }

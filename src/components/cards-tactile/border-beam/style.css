@@ -2,6 +2,8 @@
 .vb-beam-card {
   position: relative;
   width: min(390px, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 26px 26px 22px;
   border-radius: 16px;
   background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.06), transparent 65%), #0a0a0c;
@@ -56,7 +58,7 @@
   .vb-beam-dot.vb-beam-dot-2 { display: none; }
   @keyframes vb-beam-spin { to { transform: rotate(360deg); } }
 }
-.vb-beam-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vb-beam-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; }
 .vb-beam-kicker { font: 500 11px/1 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .vb-beam-pill {
   font: 500 10px/1 var(--font-mono);
@@ -74,8 +76,18 @@
   border-top: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
-  font: 500 11px/1 var(--font-mono);
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font: 500 11px/1.2 var(--font-mono);
   color: var(--dim);
+}
+@media (max-width: 480px) {
+  .vb-beam-card { padding: 20px 18px 18px; }
+  .vb-beam-card h3 { font-size: 17px; }
+}
+@container (max-width: 400px) {
+  .vb-beam-card { padding: 20px 18px 18px; }
+  .vb-beam-card h3 { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .vb-beam-dot { display: none !important; }

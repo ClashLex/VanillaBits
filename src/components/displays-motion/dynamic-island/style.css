@@ -7,11 +7,14 @@
   place-items: center;
   gap: 20px;
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .vb-island {
   position: relative;
   width: var(--isl-w, 320px);
   max-width: calc(100% - 12px);
+  box-sizing: border-box;
   height: var(--isl-h, 78px);
   border-radius: var(--isl-r, 26px);
   background: #09090b;
@@ -128,6 +131,7 @@
 .vb-isl-actions { display: flex; gap: 8px; }
 .vb-isl-actions button {
   flex: 1;
+  min-width: 0;
   height: 32px;
   border-radius: 99px;
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -141,6 +145,19 @@
   background: #ffffff;
   color: #000000;
   border-color: #ffffff;
+}
+
+@media (max-width: 400px) {
+  .vb-island { max-width: 100%; }
+  .vb-isl-pane { padding: 10px 12px; gap: 10px; }
+  .vb-isl-tall { padding: 12px; }
+  .vb-isl-icon { width: 34px; height: 34px; }
+}
+@container (max-width: 360px) {
+  .vb-island { max-width: 100%; }
+  .vb-isl-pane { padding: 10px 12px; gap: 10px; }
+  .vb-isl-tall { padding: 12px; }
+  .vb-isl-icon { width: 34px; height: 34px; }
 }
 
 /* Stage light polarity */

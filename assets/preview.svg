@@ -1,0 +1,450 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340" fill="none" role="img" aria-label="VanillaBits interactive hardware component preview deck showing Analog VU Meter, Phosphor Oscilloscope, Mechanical Odometer, Radar Sweep, and Toggle Bank">
+  <defs>
+    <style><![CDATA[
+      .vb-sans { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .vb-mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+      @keyframes vb-wave-scroll {
+        from { transform: translateX(0px); }
+        to { transform: translateX(-120px); }
+      }
+      @keyframes vb-wave-scroll-slow {
+        from { transform: translateX(0px); }
+        to { transform: translateX(-120px); }
+      }
+      @keyframes vb-radar-spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      @keyframes vb-vu-needle {
+        0%   { transform: rotate(-30deg); }
+        18%  { transform: rotate(12deg); }
+        30%  { transform: rotate(-6deg); }
+        46%  { transform: rotate(28deg); }
+        54%  { transform: rotate(18deg); }
+        68%  { transform: rotate(36deg); }
+        78%  { transform: rotate(4deg); }
+        90%  { transform: rotate(22deg); }
+        100% { transform: rotate(-30deg); }
+      }
+      @keyframes vb-peak-led {
+        0%, 40%, 76%, 100% { opacity: 0.22; }
+        46%, 51%, 66%, 71% { opacity: 1; }
+      }
+      @keyframes vb-led-breathe {
+        0%, 100% { opacity: 0.85; }
+        50% { opacity: 1; }
+      }
+      @keyframes vb-blip-1 {
+        0%, 13%, 100% { opacity: 0.14; }
+        15% { opacity: 1; }
+        42% { opacity: 0.38; }
+      }
+      @keyframes vb-blip-2 {
+        0%, 54%, 100% { opacity: 0.12; }
+        56% { opacity: 1; }
+        82% { opacity: 0.34; }
+      }
+      @keyframes vb-blip-3 {
+        0%, 77%, 100% { opacity: 0.16; }
+        79% { opacity: 1; }
+        96% { opacity: 0.32; }
+      }
+      @keyframes vb-drum-roll {
+        0%, 24%   { transform: translateY(0px); }
+        32%, 56%  { transform: translateY(-28px); }
+        64%, 88%  { transform: translateY(-56px); }
+        96%, 100% { transform: translateY(-84px); }
+      }
+      @keyframes vb-toggle-arm {
+        0%, 44%  { transform: translateY(0px); }
+        48%, 94% { transform: translateY(10px); }
+        98%, 100% { transform: translateY(0px); }
+      }
+      @keyframes vb-toggle-led {
+        0%, 44%  { fill: #22c55e; opacity: 1; }
+        48%, 94% { fill: #3f444e; opacity: 0.45; }
+        98%, 100% { fill: #22c55e; opacity: 1; }
+      }
+      .anim-wave { animation: vb-wave-scroll 2.4s linear infinite; }
+      .anim-wave-slow { animation: vb-wave-scroll-slow 4.2s linear infinite; }
+      .anim-radar { transform-origin: 719px 146px; animation: vb-radar-spin 4s linear infinite; }
+      .anim-needle { transform-origin: 161px 214px; animation: vb-vu-needle 4.8s cubic-bezier(0.25, 0.9, 0.35, 1) infinite; }
+      .anim-peak { animation: vb-peak-led 4.8s linear infinite; }
+      .anim-breathe { animation: vb-led-breathe 2.2s ease-in-out infinite; }
+      .anim-blip-1 { animation: vb-blip-1 4s linear infinite; }
+      .anim-blip-2 { animation: vb-blip-2 4s linear infinite; }
+      .anim-blip-3 { animation: vb-blip-3 4s linear infinite; }
+      .anim-drum { animation: vb-drum-roll 6s cubic-bezier(0.45, 0.05, 0.2, 1) infinite; }
+      .anim-toggle-arm { animation: vb-toggle-arm 5s ease-in-out infinite; }
+      .anim-toggle-led { animation: vb-toggle-led 5s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .anim-wave, .anim-wave-slow, .anim-radar, .anim-needle,
+        .anim-peak, .anim-breathe, .anim-blip-1, .anim-blip-2,
+        .anim-blip-3, .anim-drum, .anim-toggle-arm, .anim-toggle-led {
+          animation: none !important;
+        }
+      }
+    ]]></style>
+
+    <!-- Chassis & surface gradients -->
+    <linearGradient id="vb-chassis" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8f9fa"/>
+      <stop offset="100%" stop-color="#e9ecef"/>
+    </linearGradient>
+    <linearGradient id="vb-bay" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e2025"/>
+      <stop offset="100%" stop-color="#141519"/>
+    </linearGradient>
+    <linearGradient id="vb-vu-face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffaf0"/>
+      <stop offset="72%" stop-color="#f3ead5"/>
+      <stop offset="100%" stop-color="#e3d5b8"/>
+    </linearGradient>
+    <radialGradient id="vb-crt-glow" cx="50%" cy="50%" r="60%">
+      <stop offset="0%" stop-color="#12301f"/>
+      <stop offset="68%" stop-color="#0b1410"/>
+      <stop offset="100%" stop-color="#090a0c"/>
+    </radialGradient>
+    <radialGradient id="vb-radar-glow" cx="50%" cy="50%" r="54%">
+      <stop offset="0%" stop-color="#112b1c"/>
+      <stop offset="75%" stop-color="#09110d"/>
+      <stop offset="100%" stop-color="#07080a"/>
+    </radialGradient>
+    <linearGradient id="vb-drum-shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b0c0f"/>
+      <stop offset="28%" stop-color="#22252b"/>
+      <stop offset="50%" stop-color="#282b33"/>
+      <stop offset="72%" stop-color="#1d1f24"/>
+      <stop offset="100%" stop-color="#0a0b0d"/>
+    </linearGradient>
+    <linearGradient id="vb-knob-metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3c4049"/>
+      <stop offset="100%" stop-color="#191a1f"/>
+    </linearGradient>
+    <linearGradient id="vb-cap-metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34373f"/>
+      <stop offset="100%" stop-color="#141519"/>
+    </linearGradient>
+    <linearGradient id="vb-toggle-plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2a2d34"/>
+      <stop offset="100%" stop-color="#181a1f"/>
+    </linearGradient>
+
+    <!-- Soft phosphor & LED glows -->
+    <filter id="vb-glow-green" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="2.4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="vb-glow-red" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="vb-deck-shadow" x="-4%" y="-6%" width="108%" height="118%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0b0c0f" flood-opacity="0.16"/>
+    </filter>
+
+    <!-- Clip paths -->
+    <clipPath id="vb-vu-clip">
+      <rect x="46" y="92" width="230" height="122" rx="10"/>
+    </clipPath>
+    <clipPath id="vb-scope-clip">
+      <rect x="324" y="92" width="232" height="112" rx="10"/>
+    </clipPath>
+    <clipPath id="vb-drum-clip">
+      <rect x="492" y="238" width="26" height="28" rx="4"/>
+    </clipPath>
+    <clipPath id="vb-radar-clip">
+      <circle cx="719" cy="146" r="56"/>
+    </clipPath>
+  </defs>
+
+  <!-- Outer machined aluminum deck -->
+  <rect x="8" y="8" width="864" height="324" rx="22" fill="url(#vb-chassis)" stroke="#c8cdd4" stroke-width="1.5" filter="url(#vb-deck-shadow)"/>
+  <rect x="10" y="10" width="860" height="320" rx="20" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1"/>
+
+  <!-- Subtle corner hex chassis screws -->
+  <g fill="#cfd4db" stroke="#a6adb8" stroke-width="0.9">
+    <circle cx="24" cy="24" r="4"/>
+    <circle cx="856" cy="24" r="4"/>
+    <circle cx="24" cy="316" r="4"/>
+    <circle cx="856" cy="316" r="4"/>
+  </g>
+  <g stroke="#8e95a2" stroke-width="1" stroke-linecap="round">
+    <path d="M22.2 22.2 L25.8 25.8 M854.2 25.8 L857.8 22.2 M22.2 317.8 L25.8 314.2 M854.2 314.2 L857.8 317.8"/>
+  </g>
+
+  <!-- Topbar rail -->
+  <g transform="translate(38, 22)">
+    <!-- Mini interlocking-V brand mark matching assets/logo.svg -->
+    <g transform="scale(0.36)">
+      <path d="M 7.16 13.55 Q 6.00 11.00 8.80 11.00 L 15.20 11.00 Q 18.00 11.00 19.16 13.55 L 36.84 52.45 Q 38.00 55.00 35.20 55.00 L 28.80 55.00 Q 26.00 55.00 24.84 52.45 Z" fill="#1b1c1f"/>
+      <path d="M 44.84 13.55 Q 46.00 11.00 48.80 11.00 L 55.20 11.00 Q 58.00 11.00 56.84 13.55 L 41.79 46.65 Q 40.64 49.20 39.48 46.65 L 35.79 38.55 Q 34.64 36.00 35.79 33.45 Z" fill="#1b1c1f"/>
+      <circle cx="32" cy="16.75" r="5.75" fill="#f0522f"/>
+    </g>
+    <text x="30" y="16" class="vb-sans" font-size="14" font-weight="700" letter-spacing="-0.02em" fill="#1b1c1f">VanillaBits</text>
+    <rect x="116" y="1.5" width="236" height="20" rx="10" fill="#e2e5ea"/>
+    <text x="234" y="15" text-anchor="middle" class="vb-mono" font-size="9.5" font-weight="600" letter-spacing="0.06em" fill="#4f545e">46 COMPONENTS · 0 DEPS · ESM</text>
+  </g>
+
+  <!-- Right topbar: hardware Sound toggle switch -->
+  <g transform="translate(744, 21)">
+    <rect x="0" y="0" width="98" height="24" rx="12" fill="#1b1c1f"/>
+    <circle cx="13" cy="12" r="3.4" fill="#22c55e" class="anim-breathe" filter="url(#vb-glow-green)"/>
+    <text x="24" y="15.5" class="vb-mono" font-size="9.5" font-weight="600" letter-spacing="0.06em" fill="#fafafa">SOUND</text>
+    <rect x="65" y="5" width="26" height="14" rx="7" fill="#32353d"/>
+    <circle cx="84" cy="12" r="5" fill="#f0522f"/>
+  </g>
+
+  <!-- Subtle divider line under topbar -->
+  <line x1="28" y1="51" x2="852" y2="51" stroke="#d5d9e0" stroke-width="1"/>
+
+  <!-- ================================================================ -->
+  <!-- MODULE 1: ANALOG VU METER                                        -->
+  <!-- ================================================================ -->
+  <g>
+    <rect x="28" y="62" width="266" height="240" rx="14" fill="url(#vb-bay)" stroke="#2b2f38" stroke-width="1"/>
+    <text x="46" y="81" class="vb-mono" font-size="9.5" font-weight="600" letter-spacing="0.08em" fill="#9ca3af">01 · ANALOG VU METER</text>
+    <circle cx="272" cy="77.5" r="3" fill="#22c55e" class="anim-breathe" filter="url(#vb-glow-green)"/>
+
+    <!-- Meter window bezel -->
+    <rect x="44" y="90" width="234" height="126" rx="11" fill="#0b0c0f" stroke="#363a44" stroke-width="1"/>
+    <g clip-path="url(#vb-vu-clip)">
+      <rect x="46" y="92" width="230" height="122" rx="10" fill="url(#vb-vu-face)"/>
+      <!-- Subtle top warm inner shadow -->
+      <rect x="46" y="92" width="230" height="12" fill="#c9ba9c" fill-opacity="0.28"/>
+
+      <!-- dB scale arc (exact concentric r=98 around pivot 161,214) -->
+      <path d="M 88.17 148.43 A 98 98 0 0 1 197.71 123.14" stroke="#2c2e33" stroke-width="1.8" fill="none"/>
+      <path d="M 197.71 123.14 A 98 98 0 0 1 233.83 148.43" stroke="#f0522f" stroke-width="4.2" fill="none"/>
+
+      <!-- Scale ticks (centered around 161, 214) -->
+      <g stroke="#2c2e33" stroke-width="1.4" stroke-linecap="round">
+        <line x1="161" y1="111" x2="161" y2="121" transform="rotate(-48 161 214)"/>
+        <line x1="161" y1="113" x2="161" y2="121" transform="rotate(-38 161 214)"/>
+        <line x1="161" y1="111" x2="161" y2="121" transform="rotate(-28 161 214)"/>
+        <line x1="161" y1="113" x2="161" y2="121" transform="rotate(-18 161 214)"/>
+        <line x1="161" y1="111" x2="161" y2="121" transform="rotate(-8 161 214)"/>
+        <line x1="161" y1="113" x2="161" y2="121" transform="rotate(2 161 214)"/>
+        <line x1="161" y1="111" x2="161" y2="121" transform="rotate(12 161 214)"/>
+        <line x1="161" y1="111" x2="161" y2="121" transform="rotate(22 161 214)"/>
+      </g>
+      <g stroke="#f0522f" stroke-width="1.8" stroke-linecap="round">
+        <line x1="161" y1="110" x2="161" y2="121" transform="rotate(30 161 214)"/>
+        <line x1="161" y1="110" x2="161" y2="121" transform="rotate(40 161 214)"/>
+        <line x1="161" y1="110" x2="161" y2="121" transform="rotate(48 161 214)"/>
+      </g>
+
+      <!-- Scale labels -->
+      <text x="95" y="159" class="vb-mono" font-size="8" font-weight="600" fill="#3a3d45">-20</text>
+      <text x="121" y="139" class="vb-mono" font-size="8" font-weight="600" fill="#3a3d45">-7</text>
+      <text x="148" y="132" class="vb-mono" font-size="8" font-weight="600" fill="#3a3d45">-3</text>
+      <text x="188" y="136" class="vb-mono" font-size="8.5" font-weight="700" fill="#f0522f">0</text>
+      <text x="215" y="157" class="vb-mono" font-size="8" font-weight="700" fill="#f0522f">+3</text>
+
+      <text x="161" y="168" text-anchor="middle" class="vb-sans" font-size="22" font-weight="700" letter-spacing="0.08em" fill="#2c2e33" fill-opacity="0.82">VU</text>
+      <text x="161" y="182" text-anchor="middle" class="vb-mono" font-size="7.5" letter-spacing="0.14em" fill="#6b685f">DECIBELS · DAMPED</text>
+
+      <!-- Animated spring-damped needle -->
+      <g class="anim-needle">
+        <line x1="161" y1="214" x2="161" y2="112" stroke="#1b1c1f" stroke-opacity="0.18" stroke-width="3.6" stroke-linecap="round" transform="translate(2, 2)"/>
+        <line x1="161" y1="214" x2="161" y2="112" stroke="#1b1c1f" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="161" y1="128" x2="161" y2="112" stroke="#f0522f" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+
+      <!-- Machined pivot cap -->
+      <path d="M 134 214 A 27 27 0 0 1 188 214 Z" fill="url(#vb-cap-metal)" stroke="#4a4f59" stroke-width="1"/>
+      <circle cx="161" cy="206" r="4" fill="#111216" stroke="#525763" stroke-width="1"/>
+    </g>
+
+    <!-- Lower control strip inside Module 1 -->
+    <g transform="translate(46, 232)">
+      <!-- Peak LED -->
+      <circle cx="12" cy="14" r="5" fill="#2e1915" stroke="#472822" stroke-width="1"/>
+      <circle cx="12" cy="14" r="3.6" fill="#f0522f" class="anim-peak" filter="url(#vb-glow-red)"/>
+      <text x="12" y="34" text-anchor="middle" class="vb-mono" font-size="7.5" font-weight="600" letter-spacing="0.06em" fill="#9ca3af">PEAK</text>
+
+      <!-- Signal LED -->
+      <circle cx="44" cy="14" r="5" fill="#12281a" stroke="#1f422b" stroke-width="1"/>
+      <circle cx="44" cy="14" r="3.6" fill="#22c55e" filter="url(#vb-glow-green)"/>
+      <text x="44" y="34" text-anchor="middle" class="vb-mono" font-size="7.5" font-weight="600" letter-spacing="0.06em" fill="#9ca3af">SIG</text>
+
+      <!-- Calibrated readout pill -->
+      <rect x="68" y="2" width="110" height="24" rx="5" fill="#0b0c0f" stroke="#2c303a" stroke-width="1"/>
+      <text x="123" y="17.5" text-anchor="middle" class="vb-mono" font-size="11" font-weight="600" fill="#fafafa">-0.4 <tspan fill="#f0522f">dB</tspan></text>
+      <text x="123" y="39" text-anchor="middle" class="vb-mono" font-size="7" letter-spacing="0.08em" fill="#6b7280">ATTEN · +4dBu</text>
+
+      <!-- Rotary knob silhouette -->
+      <circle cx="208" cy="18" r="16" fill="#0b0c0f" stroke="#363a44" stroke-width="1"/>
+      <circle cx="208" cy="18" r="12" fill="url(#vb-knob-metal)" stroke="#4c515c" stroke-width="1"/>
+      <line x1="208" y1="18" x2="215" y2="10" stroke="#f0522f" stroke-width="2" stroke-linecap="round"/>
+      <text x="208" y="47" text-anchor="middle" class="vb-mono" font-size="7" letter-spacing="0.06em" fill="#6b7280">TRIM</text>
+    </g>
+  </g>
+
+  <!-- ================================================================ -->
+  <!-- MODULE 2: PHOSPHOR OSCILLOSCOPE + MECHANICAL ODOMETER            -->
+  <!-- ================================================================ -->
+  <g>
+    <rect x="308" y="62" width="264" height="240" rx="14" fill="url(#vb-bay)" stroke="#2b2f38" stroke-width="1"/>
+    <text x="326" y="81" class="vb-mono" font-size="9.5" font-weight="600" letter-spacing="0.08em" fill="#9ca3af">02 · SCOPE &amp; ODOMETER</text>
+    <text x="554" y="81" text-anchor="end" class="vb-mono" font-size="8.5" font-weight="600" fill="#22c55e">440Hz</text>
+
+    <!-- CRT Oscilloscope display -->
+    <rect x="322" y="90" width="236" height="116" rx="11" fill="#080a09" stroke="#363a44" stroke-width="1"/>
+    <g clip-path="url(#vb-scope-clip)">
+      <rect x="324" y="92" width="232" height="112" fill="url(#vb-crt-glow)"/>
+
+      <!-- CRT graticule grid -->
+      <g stroke="#22c55e" stroke-opacity="0.14" stroke-width="0.75">
+        <line x1="362" y1="92" x2="362" y2="204"/>
+        <line x1="401" y1="92" x2="401" y2="204"/>
+        <line x1="440" y1="92" x2="440" y2="204"/>
+        <line x1="479" y1="92" x2="479" y2="204"/>
+        <line x1="518" y1="92" x2="518" y2="204"/>
+        <line x1="324" y1="120" x2="556" y2="120"/>
+        <line x1="324" y1="148" x2="556" y2="148"/>
+        <line x1="324" y1="176" x2="556" y2="176"/>
+      </g>
+      <line x1="324" y1="148" x2="556" y2="148" stroke="#22c55e" stroke-opacity="0.3" stroke-width="1"/>
+      <line x1="440" y1="92" x2="440" y2="204" stroke="#22c55e" stroke-opacity="0.28" stroke-width="1"/>
+
+      <!-- Secondary harmonic sine wave (slow parallax) -->
+      <g class="anim-wave-slow" opacity="0.45">
+        <path d="M 320 148 Q 335 124 350 148 T 380 148 T 410 148 T 440 148 T 470 148 T 500 148 T 530 148 T 560 148 T 590 148 T 620 148 T 650 148 T 680 148" stroke="#4ade80" stroke-width="1.3" fill="none"/>
+      </g>
+
+      <!-- Primary phosphor sine wave (seamless period = 120px) -->
+      <g class="anim-wave" filter="url(#vb-glow-green)">
+        <path d="M 320 148 C 340 100, 360 100, 380 148 C 400 196, 420 196, 440 148 C 460 100, 480 100, 500 148 C 520 196, 540 196, 560 148 C 580 100, 600 100, 620 148 C 640 196, 660 196, 680 148" stroke="#4ade80" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      </g>
+
+      <!-- Scope overlay metadata -->
+      <text x="332" y="106" class="vb-mono" font-size="8" font-weight="600" fill="#4ade80" fill-opacity="0.82">CH1 · SINE</text>
+      <text x="548" y="196" text-anchor="end" class="vb-mono" font-size="8" fill="#4ade80" fill-opacity="0.65">2ms/div</text>
+    </g>
+
+    <!-- Mechanical Odometer Drum Bank -->
+    <g>
+      <text x="326" y="226" class="vb-mono" font-size="8" font-weight="600" letter-spacing="0.08em" fill="#6b7280">MECHANICAL ODOMETER</text>
+      <text x="554" y="226" text-anchor="end" class="vb-mono" font-size="8" font-weight="600" fill="#f0522f">LIVE</text>
+
+      <!-- Recessed slot housing -->
+      <rect x="324" y="233" width="232" height="38" rx="7" fill="#0b0c0f" stroke="#323640" stroke-width="1"/>
+
+      <!-- 4 static drums + 1 rolling units drum showing 00046 -->
+      <rect x="364" y="238" width="26" height="28" rx="4" fill="url(#vb-drum-shade)" stroke="#373b46" stroke-width="0.8"/>
+      <text x="377" y="257" text-anchor="middle" class="vb-mono" font-size="16" font-weight="600" fill="#d1d5db">0</text>
+
+      <rect x="396" y="238" width="26" height="28" rx="4" fill="url(#vb-drum-shade)" stroke="#373b46" stroke-width="0.8"/>
+      <text x="409" y="257" text-anchor="middle" class="vb-mono" font-size="16" font-weight="600" fill="#d1d5db">0</text>
+
+      <rect x="428" y="238" width="26" height="28" rx="4" fill="url(#vb-drum-shade)" stroke="#373b46" stroke-width="0.8"/>
+      <text x="441" y="257" text-anchor="middle" class="vb-mono" font-size="16" font-weight="600" fill="#d1d5db">0</text>
+
+      <rect x="460" y="238" width="26" height="28" rx="4" fill="url(#vb-drum-shade)" stroke="#373b46" stroke-width="0.8"/>
+      <text x="473" y="257" text-anchor="middle" class="vb-mono" font-size="16" font-weight="600" fill="#fafafa">4</text>
+
+      <!-- Highlighted vermilion units drum scrolling 6 -> 7 -> 8 -> 6 -->
+      <rect x="492" y="238" width="26" height="28" rx="4" fill="url(#vb-drum-shade)" stroke="#f0522f" stroke-opacity="0.7" stroke-width="0.9"/>
+      <g clip-path="url(#vb-drum-clip)">
+        <g class="anim-drum">
+          <text x="505" y="257" text-anchor="middle" class="vb-mono" font-size="16" font-weight="700" fill="#f0522f">6</text>
+          <text x="505" y="285" text-anchor="middle" class="vb-mono" font-size="16" font-weight="700" fill="#f0522f">7</text>
+          <text x="505" y="313" text-anchor="middle" class="vb-mono" font-size="16" font-weight="700" fill="#f0522f">8</text>
+          <text x="505" y="341" text-anchor="middle" class="vb-mono" font-size="16" font-weight="700" fill="#f0522f">6</text>
+        </g>
+      </g>
+
+      <!-- Subtle hairline split across drum faces -->
+      <line x1="364" y1="252" x2="518" y2="252" stroke="#0b0c0f" stroke-opacity="0.35" stroke-width="0.8"/>
+
+      <!-- Tiny brass label left & right of drums -->
+      <text x="344" y="255" text-anchor="middle" class="vb-mono" font-size="7.5" font-weight="600" fill="#6b7280">BIT</text>
+      <text x="538" y="255" text-anchor="middle" class="vb-mono" font-size="7.5" font-weight="600" fill="#6b7280">CNT</text>
+
+      <text x="440" y="286" text-anchor="middle" class="vb-mono" font-size="7.5" letter-spacing="0.09em" fill="#6b7280">LIVE WEB AUDIO BUFFER · ZERO MP3</text>
+    </g>
+  </g>
+
+  <!-- ================================================================ -->
+  <!-- MODULE 3: RADAR SWEEP + TACTILE TOGGLE BANK                      -->
+  <!-- ================================================================ -->
+  <g>
+    <rect x="586" y="62" width="266" height="240" rx="14" fill="url(#vb-bay)" stroke="#2b2f38" stroke-width="1"/>
+    <text x="604" y="81" class="vb-mono" font-size="9.5" font-weight="600" letter-spacing="0.08em" fill="#9ca3af">03 · RADAR &amp; TOGGLES</text>
+    <text x="834" y="81" text-anchor="end" class="vb-mono" font-size="8.5" font-weight="600" fill="#f0522f">0xD</text>
+
+    <!-- Radar housing -->
+    <circle cx="719" cy="146" r="59" fill="#080a09" stroke="#363a44" stroke-width="1.2"/>
+    <g clip-path="url(#vb-radar-clip)">
+      <circle cx="719" cy="146" r="56" fill="url(#vb-radar-glow)"/>
+
+      <!-- Concentric polar rings & crosshairs -->
+      <circle cx="719" cy="146" r="42" stroke="#22c55e" stroke-opacity="0.22" stroke-width="0.8"/>
+      <circle cx="719" cy="146" r="28" stroke="#22c55e" stroke-opacity="0.22" stroke-width="0.8"/>
+      <circle cx="719" cy="146" r="14" stroke="#22c55e" stroke-opacity="0.22" stroke-width="0.8"/>
+      <line x1="663" y1="146" x2="775" y2="146" stroke="#22c55e" stroke-opacity="0.2" stroke-width="0.8"/>
+      <line x1="719" y1="90" x2="719" y2="202" stroke="#22c55e" stroke-opacity="0.2" stroke-width="0.8"/>
+      <line x1="679" y1="106" x2="759" y2="186" stroke="#22c55e" stroke-opacity="0.1" stroke-width="0.7"/>
+      <line x1="759" y1="106" x2="679" y2="186" stroke="#22c55e" stroke-opacity="0.1" stroke-width="0.7"/>
+
+      <!-- Rotating radar phosphor sweep beam -->
+      <g class="anim-radar">
+        <path d="M 719 146 L 680 106 A 56 56 0 0 1 719 90 Z" fill="#22c55e" fill-opacity="0.10"/>
+        <path d="M 719 146 L 699 94 A 56 56 0 0 1 719 90 Z" fill="#22c55e" fill-opacity="0.16"/>
+        <path d="M 719 146 L 710 91 A 56 56 0 0 1 719 90 Z" fill="#22c55e" fill-opacity="0.28"/>
+        <line x1="719" y1="146" x2="719" y2="90" stroke="#4ade80" stroke-width="1.8" filter="url(#vb-glow-green)"/>
+      </g>
+
+      <!-- Glowing blips timed to sweep -->
+      <circle cx="745" cy="126" r="3" fill="#4ade80" class="anim-blip-1" filter="url(#vb-glow-green)"/>
+      <circle cx="708" cy="176" r="2.8" fill="#4ade80" class="anim-blip-2" filter="url(#vb-glow-green)"/>
+      <circle cx="688" cy="138" r="3.4" fill="#f0522f" class="anim-blip-3" filter="url(#vb-glow-red)"/>
+      <circle cx="719" cy="146" r="2.2" fill="#4ade80"/>
+    </g>
+
+    <!-- Tactile Toggle Bank sub-plate -->
+    <g transform="translate(608, 222)">
+      <rect x="0" y="0" width="222" height="62" rx="9" fill="url(#vb-toggle-plate)" stroke="#3b404b" stroke-width="1"/>
+
+      <!-- Switch 1: ON (Vermilion) -->
+      <circle cx="30" cy="12" r="3" fill="#f0522f" filter="url(#vb-glow-red)"/>
+      <rect x="19" y="21" width="22" height="28" rx="4" fill="#0b0c0f" stroke="#363a44" stroke-width="1"/>
+      <rect x="22" y="24" width="16" height="12" rx="2.5" fill="#f0522f"/>
+      <line x1="25" y1="30" x2="35" y2="30" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1"/>
+      <text x="30" y="57" text-anchor="middle" class="vb-mono" font-size="6.5" font-weight="600" fill="#9ca3af">SW1</text>
+
+      <!-- Switch 2: ON (Green) -->
+      <circle cx="84" cy="12" r="3" fill="#22c55e" filter="url(#vb-glow-green)"/>
+      <rect x="73" y="21" width="22" height="28" rx="4" fill="#0b0c0f" stroke="#363a44" stroke-width="1"/>
+      <rect x="76" y="24" width="16" height="12" rx="2.5" fill="#e5e7eb"/>
+      <line x1="79" y1="30" x2="89" y2="30" stroke="#6b7280" stroke-width="1"/>
+      <text x="84" y="57" text-anchor="middle" class="vb-mono" font-size="6.5" font-weight="600" fill="#9ca3af">SW2</text>
+
+      <!-- Switch 3: Animated toggling switch -->
+      <circle cx="138" cy="12" r="3" class="anim-toggle-led"/>
+      <rect x="127" y="21" width="22" height="28" rx="4" fill="#0b0c0f" stroke="#363a44" stroke-width="1"/>
+      <g class="anim-toggle-arm">
+        <rect x="130" y="24" width="16" height="12" rx="2.5" fill="#e5e7eb"/>
+        <line x1="133" y1="30" x2="143" y2="30" stroke="#6b7280" stroke-width="1"/>
+      </g>
+      <text x="138" y="57" text-anchor="middle" class="vb-mono" font-size="6.5" font-weight="600" fill="#9ca3af">SW3</text>
+
+      <!-- Switch 4: ON (Vermilion) -->
+      <circle cx="192" cy="12" r="3" fill="#f0522f" filter="url(#vb-glow-red)"/>
+      <rect x="181" y="21" width="22" height="28" rx="4" fill="#0b0c0f" stroke="#363a44" stroke-width="1"/>
+      <rect x="184" y="24" width="16" height="12" rx="2.5" fill="#f0522f"/>
+      <line x1="187" y1="30" x2="197" y2="30" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1"/>
+      <text x="192" y="57" text-anchor="middle" class="vb-mono" font-size="6.5" font-weight="600" fill="#9ca3af">SW4</text>
+    </g>
+  </g>
+
+  <!-- Bottom embossed legend -->
+  <text x="440" y="321" text-anchor="middle" class="vb-mono" font-size="8.5" font-weight="500" letter-spacing="0.1em" fill="#686d78">BUTTONED HARDWARE CRAFT  ·  ZERO DEPENDENCIES  ·  PROCEDURAL WEB AUDIO  ·  COPY FOR AI</text>
+</svg>

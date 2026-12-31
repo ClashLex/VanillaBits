@@ -1,0 +1,168 @@
+.vb-dm-stage {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  height: 320px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #0a0a0b;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 40px -22px rgba(0, 0, 0, 0.78);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  justify-self: stretch;
+  padding: 20px;
+  touch-action: pan-y;
+  cursor: crosshair;
+  --dm-vignette: rgba(10, 10, 11, 0.88);
+  --dm-vignette-mid: rgba(10, 10, 11, 0.56);
+  --dm-tag: #e4e4e7;
+}
+
+.vb-dm-stage[data-palette="amber"] {
+  background: #0b0704;
+  --dm-vignette: rgba(11, 7, 4, 0.9);
+  --dm-vignette-mid: rgba(11, 7, 4, 0.58);
+  --dm-tag: #f5a623;
+}
+
+.vb-dm-stage[data-palette="vermilion"] {
+  background: #0a0504;
+  --dm-vignette: rgba(10, 5, 4, 0.9);
+  --dm-vignette-mid: rgba(10, 5, 4, 0.58);
+  --dm-tag: #f0522f;
+}
+
+.vb-dm-stage[data-palette="phosphor"] {
+  background: #040a07;
+  --dm-vignette: rgba(4, 10, 7, 0.9);
+  --dm-vignette-mid: rgba(4, 10, 7, 0.58);
+  --dm-tag: #34d399;
+}
+
+.vb-dm-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.vb-dm-copy {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 420px);
+  max-width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  padding: 18px 26px;
+  border-radius: 18px;
+  background: radial-gradient(ellipse 76% 74% at 50% 50%, var(--dm-vignette) 0%, var(--dm-vignette-mid) 58%, transparent 100%);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.vb-dm-tag {
+  font: 500 10px/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dm-tag);
+}
+
+.vb-dm-copy strong {
+  font-size: clamp(1.22rem, 4.6cqi, 1.85rem);
+  line-height: 1.14;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: #fafafa;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.85);
+}
+
+.vb-dm-copy span:last-child {
+  font: 400 clamp(11px, 2.8cqi, 12px)/1.45 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  color: rgba(244, 244, 245, 0.72);
+  overflow-wrap: break-word;
+  max-width: 34ch;
+}
+
+@media (max-width: 560px) {
+  .vb-dm-stage {
+    height: 256px;
+    padding: 16px 14px;
+    border-radius: 12px;
+  }
+  .vb-dm-copy {
+    padding: 14px 16px;
+  }
+}
+
+@container (max-width: 460px) {
+  .vb-dm-stage {
+    height: 252px;
+    padding: 14px 12px;
+    border-radius: 12px;
+  }
+  .vb-dm-copy {
+    padding: 14px 14px;
+  }
+}
+
+@media (max-width: 412px) {
+  .vb-dm-stage {
+    height: 240px;
+    padding: 12px 10px;
+  }
+  .vb-dm-copy {
+    padding: 12px 10px;
+  }
+}
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .vb-dm-stage {
+  border-color: rgba(15, 23, 42, 0.11);
+  background: #f2f1ec;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 12px 28px -18px rgba(15, 23, 42, 0.14);
+  --dm-vignette: rgba(242, 241, 236, 0.92);
+  --dm-vignette-mid: rgba(242, 241, 236, 0.66);
+  --dm-tag: #18181b;
+}
+
+.stage[data-stage-theme="light"] .vb-dm-stage[data-palette="amber"] {
+  background: #f7efe2;
+  --dm-vignette: rgba(247, 239, 226, 0.92);
+  --dm-vignette-mid: rgba(247, 239, 226, 0.66);
+  --dm-tag: #b45309;
+}
+
+.stage[data-stage-theme="light"] .vb-dm-stage[data-palette="vermilion"] {
+  background: #f8ece8;
+  --dm-vignette: rgba(248, 236, 232, 0.92);
+  --dm-vignette-mid: rgba(248, 236, 232, 0.66);
+  --dm-tag: #c2410c;
+}
+
+.stage[data-stage-theme="light"] .vb-dm-stage[data-palette="phosphor"] {
+  background: #eaf4ef;
+  --dm-vignette: rgba(234, 244, 239, 0.92);
+  --dm-vignette-mid: rgba(234, 244, 239, 0.66);
+  --dm-tag: #047857;
+}
+
+.stage[data-stage-theme="light"] .vb-dm-copy strong {
+  color: #09090b;
+  text-shadow: 0 1px 12px rgba(255, 255, 255, 0.92);
+}
+
+.stage[data-stage-theme="light"] .vb-dm-copy span:last-child {
+  color: rgba(24, 24, 27, 0.72);
+}

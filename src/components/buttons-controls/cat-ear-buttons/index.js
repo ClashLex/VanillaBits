@@ -17,7 +17,7 @@ export const template = `
     <div class="stage-shell">
       <div class="stage stage-slate">
         <div class="ce-bar" id="demo-catear" role="group" aria-label="Cat-ear buttons">
-          <span class="ce-label" id="ce-label">Made by @ClashLex</span>
+          <span class="ce-label" id="ce-label">Made by @zoxilsi</span>
         </div>
         <div class="stage-foot">
           <span>Hover, focus, or tap any button to pop the ears and trigger the rim glint.</span>
@@ -133,7 +133,7 @@ export async function init(root, ctx) {
     ctx.setReset(ceSize.value !== 64 || !ceShowLabel.checked);
 
     const raw = `<div style="container-type:inline-size;background:#1b1e24;padding:32px;display:grid;place-items:center">
-  <div class="ce-bar" style="--ce-size:${ceSize.value}px" role="group" aria-label="Cat-ear buttons">${ceShowLabel.checked ? '\n    <span class="ce-label">Made by @ClashLex</span>' : ''}
+  <div class="ce-bar" style="--ce-size:${ceSize.value}px" role="group" aria-label="Cat-ear buttons">${ceShowLabel.checked ? '\n    <span class="ce-label">Made by @zoxilsi</span>' : ''}
   </div>
 </div>
 

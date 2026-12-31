@@ -1,0 +1,445 @@
+/* Comparison Slider */
+.cmp-chassis {
+  width: min(560px, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: 12px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #ffffff, #eef0f3);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -3px 5px rgba(27, 28, 31, 0.08),
+    0 0 0 1px rgba(27, 28, 31, 0.13),
+    0 16px 32px -14px rgba(27, 28, 31, 0.28);
+  font-family: var(--font-sans, "Schibsted Grotesk", system-ui, sans-serif);
+  color: #1b1c1f;
+  --cmp-pos: 50%;
+}
+.cmp-chassis *,
+.cmp-chassis *::before,
+.cmp-chassis *::after {
+  box-sizing: border-box;
+}
+.cmp-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 220px;
+  border-radius: 14px;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+  cursor: ew-resize;
+  background: #14161a;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 2px 10px rgba(0, 0, 0, 0.18);
+}
+.cmp-chassis[data-orient="vertical"] .cmp-viewport {
+  cursor: ns-resize;
+}
+.cmp-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+.cmp-layer-before {
+  z-index: 2;
+  clip-path: inset(0 calc(100% - var(--cmp-pos, 50%)) 0 0);
+}
+.cmp-chassis[data-orient="vertical"] .cmp-layer-before {
+  clip-path: inset(0 0 calc(100% - var(--cmp-pos, 50%)) 0);
+}
+.cmp-viewport.is-jumping .cmp-layer-before {
+  transition: clip-path 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cmp-viewport.is-jumping .cmp-divider {
+  transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1), top 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Divider beam & machined knurled handle */
+.cmp-divider {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  bottom: 0;
+  left: var(--cmp-pos, 50%);
+  width: 2px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.cmp-chassis[data-orient="vertical"] .cmp-divider {
+  top: var(--cmp-pos, 50%);
+  bottom: auto;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 2px;
+  transform: translateY(-50%);
+}
+.cmp-beam {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 0 0 1px rgba(15, 16, 20, 0.32),
+    0 0 14px rgba(255, 255, 255, 0.55);
+}
+.cmp-handle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  pointer-events: auto;
+  cursor: ew-resize;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #1f2228;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(27, 28, 31, 0.08) 0 1px,
+      transparent 1px 3px
+    ),
+    radial-gradient(circle at 35% 30%, #ffffff 0%, #e4e7ec 58%, #c6cbd3 100%);
+  box-shadow:
+    inset 0 1px 1px #ffffff,
+    inset 0 -2px 3px rgba(27, 28, 31, 0.2),
+    0 0 0 1px rgba(27, 28, 31, 0.32),
+    0 6px 16px rgba(0, 0, 0, 0.38);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s;
+}
+.cmp-chassis[data-orient="vertical"] .cmp-handle {
+  cursor: ns-resize;
+  flex-direction: column;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(27, 28, 31, 0.08) 0 1px,
+      transparent 1px 3px
+    ),
+    radial-gradient(circle at 35% 30%, #ffffff 0%, #e4e7ec 58%, #c6cbd3 100%);
+}
+.cmp-handle:hover {
+  transform: translate(-50%, -50%) scale(1.06);
+}
+.cmp-viewport.is-dragging .cmp-handle {
+  transform: translate(-50%, -50%) scale(0.96);
+  box-shadow:
+    inset 0 1px 2px rgba(27, 28, 31, 0.22),
+    0 0 0 2px #f0522f,
+    0 8px 20px rgba(0, 0, 0, 0.42);
+}
+.cmp-handle:focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 1px 1px #ffffff,
+    0 0 0 3px #f0522f,
+    0 6px 18px rgba(0, 0, 0, 0.4);
+}
+.cmp-handle.snap-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid #f0522f;
+  animation: cmp-snap-ring 0.38s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes cmp-snap-ring {
+  0% { opacity: 0.95; transform: scale(0.92); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+.cmp-grip-bars {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+}
+.cmp-grip-bars i {
+  width: 1.5px;
+  height: 12px;
+  border-radius: 1px;
+  background: rgba(27, 28, 31, 0.45);
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.65);
+}
+.cmp-chassis[data-orient="vertical"] .cmp-grip-bars {
+  flex-direction: column;
+}
+.cmp-chassis[data-orient="vertical"] .cmp-grip-bars i {
+  width: 12px;
+  height: 1.5px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+.cmp-arrow {
+  width: 7px;
+  height: 7px;
+  border-right: 1.8px solid #1f2228;
+  border-bottom: 1.8px solid #1f2228;
+  flex: none;
+}
+.cmp-arrow-a { transform: rotate(135deg); }
+.cmp-arrow-b { transform: rotate(-45deg); }
+.cmp-chassis[data-orient="vertical"] .cmp-arrow-a { transform: rotate(-135deg); }
+.cmp-chassis[data-orient="vertical"] .cmp-arrow-b { transform: rotate(45deg); }
+
+/* Floating hardware BEFORE / AFTER tags */
+.cmp-tag {
+  position: absolute;
+  z-index: 4;
+  top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font: 600 9.5px/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f4f5f7;
+  background: rgba(18, 20, 24, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  transition: opacity 0.18s;
+}
+.cmp-tag i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f0522f;
+}
+.cmp-tag-after i {
+  background: #17c964;
+}
+.cmp-tag-before { left: 12px; }
+.cmp-tag-after { right: 12px; }
+.cmp-chassis[data-orient="vertical"] .cmp-tag-before { left: 12px; top: 12px; }
+.cmp-chassis[data-orient="vertical"] .cmp-tag-after { left: 12px; right: auto; top: auto; bottom: 12px; }
+.cmp-chassis[data-labels="false"] .cmp-tag {
+  opacity: 0;
+}
+
+/* Scene 1: Dark vs Light UI (pixel-aligned telemetry card) */
+.cmp-scene-ui-dark {
+  background: radial-gradient(circle at 20% 15%, #232732, #111318 72%);
+  color: #f1f3f7;
+}
+.cmp-scene-ui-light {
+  background: radial-gradient(circle at 20% 15%, #ffffff, #e8ecf2 75%);
+  color: #181a1f;
+}
+.cmp-card {
+  width: min(360px, 92%);
+  padding: 16px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cmp-scene-ui-dark .cmp-card {
+  background: #191c22;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.45);
+}
+.cmp-scene-ui-light .cmp-card {
+  background: #ffffff;
+  border: 1px solid rgba(27, 28, 31, 0.11);
+  box-shadow: 0 14px 28px rgba(27, 28, 31, 0.12);
+}
+.cmp-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cmp-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.cmp-pill {
+  font: 600 9.5px/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(240, 82, 47, 0.16);
+  color: #f0522f;
+}
+.cmp-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.cmp-kpi {
+  padding: 8px;
+  border-radius: 9px;
+  background: rgba(128, 136, 152, 0.1);
+}
+.cmp-kpi span {
+  display: block;
+  font: 600 8.5px/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  opacity: 0.65;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.cmp-kpi strong {
+  display: block;
+  font: 700 15px/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+}
+.cmp-spark {
+  width: 100%;
+  height: 44px;
+  display: block;
+}
+
+/* Scene 2: Wireframe vs Rendered */
+.cmp-scene-wire {
+  background:
+    linear-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.1) 1px, transparent 1px),
+    #11151d;
+  background-size: 20px 20px;
+  color: #93c5fd;
+}
+.cmp-scene-rendered {
+  background: radial-gradient(circle at 75% 20%, #2e2438, #141722 72%);
+  color: #f8fafc;
+}
+.cmp-wire-card {
+  width: min(350px, 90%);
+  padding: 16px;
+  border-radius: 14px;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+.cmp-scene-wire .cmp-wire-card {
+  border: 1.5px dashed rgba(147, 197, 253, 0.55);
+  background: rgba(17, 24, 39, 0.55);
+}
+.cmp-scene-rendered .cmp-wire-card {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.03));
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.cmp-avatar-box {
+  width: 76px;
+  height: 76px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+}
+.cmp-scene-wire .cmp-avatar-box {
+  border: 1.5px dashed rgba(147, 197, 253, 0.65);
+  background: repeating-linear-gradient(-45deg, transparent 0 6px, rgba(147, 197, 253, 0.12) 6px 7px);
+}
+.cmp-scene-rendered .cmp-avatar-box {
+  background: linear-gradient(135deg, #f0603f, #d9381e 55%, #8f1d0d);
+  box-shadow: 0 10px 22px rgba(240, 82, 47, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+.cmp-meta-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.cmp-meta-head {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cmp-scene-wire .cmp-meta-head {
+  font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.cmp-meta-sub {
+  font-size: 11.5px;
+  opacity: 0.72;
+}
+.cmp-bars {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+.cmp-bar-chip {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  font: 600 10px/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+}
+.cmp-scene-wire .cmp-bar-chip {
+  border: 1px dashed rgba(147, 197, 253, 0.55);
+  color: #93c5fd;
+}
+.cmp-scene-rendered .cmp-bar-chip {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+.cmp-scene-rendered .cmp-bar-chip.hot {
+  background: #f0522f;
+}
+
+/* Scene 3: Schematic vs Hardware Graded */
+.cmp-scene-pcb {
+  background:
+    radial-gradient(circle at 50% 50%, #102a38, #081720 76%);
+  color: #5eead4;
+}
+.cmp-scene-hw {
+  background:
+    radial-gradient(circle at 50% 45%, #302622, #141214 76%);
+  color: #f4f5f7;
+}
+.cmp-svg-scene {
+  width: min(360px, 94%);
+  height: auto;
+  max-height: 100%;
+  display: block;
+}
+
+@media (max-width: 480px) {
+  .cmp-chassis { padding: 9px; border-radius: 18px; }
+  .cmp-viewport { aspect-ratio: 4 / 3; min-height: 205px; border-radius: 11px; }
+  .cmp-layer { padding: 12px; }
+  .cmp-handle { width: 38px; height: 38px; }
+  .cmp-card { padding: 12px; gap: 8px; }
+  .cmp-kpi strong { font-size: 13px; }
+  .cmp-wire-card { grid-template-columns: 58px minmax(0, 1fr); gap: 10px; padding: 12px; }
+  .cmp-avatar-box { width: 58px; height: 58px; border-radius: 12px; }
+}
+@container (max-width: 420px) {
+  .cmp-chassis { padding: 9px; border-radius: 18px; }
+  .cmp-viewport { aspect-ratio: 4 / 3; min-height: 205px; border-radius: 11px; }
+  .cmp-layer { padding: 12px; }
+  .cmp-handle { width: 38px; height: 38px; }
+  .cmp-card { padding: 12px; gap: 8px; }
+  .cmp-kpi strong { font-size: 13px; }
+  .cmp-wire-card { grid-template-columns: 58px minmax(0, 1fr); gap: 10px; padding: 12px; }
+  .cmp-avatar-box { width: 58px; height: 58px; border-radius: 12px; }
+}
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .cmp-chassis {
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -3px 5px rgba(27, 28, 31, 0.08),
+    0 0 0 1px rgba(27, 28, 31, 0.14),
+    0 18px 36px -16px rgba(27, 28, 31, 0.3);
+}

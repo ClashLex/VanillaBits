@@ -1,18 +1,35 @@
 .vb-meteor-stage {
   position: relative;
+  container-type: inline-size;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
   height: 300px;
   border-radius: 14px;
-  border: 1px solid var(--border);
-  background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.055), transparent 68%), #040405;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background:
+    radial-gradient(ellipse 80% 58% at 50% -8%, rgba(255, 255, 255, 0.08), transparent 68%),
+    radial-gradient(ellipse 65% 48% at 50% 108%, rgba(255, 255, 255, 0.03), transparent 72%),
+    linear-gradient(180deg, #090a0d 0%, #050507 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 18px 40px -22px rgba(0, 0, 0, 0.78);
   overflow: hidden;
   display: grid;
   place-items: center;
   justify-self: stretch;
+  padding: 20px;
 }
-.vb-meteor-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+
+.vb-meteor-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-mask-image: radial-gradient(ellipse 96% 94% at 50% 50%, #000 56%, transparent 100%);
+  mask-image: radial-gradient(ellipse 96% 94% at 50% 50%, #000 56%, transparent 100%);
+}
+
 .vb-meteor {
   position: absolute;
   top: -18px;
@@ -25,6 +42,7 @@
   will-change: transform, opacity;
   animation: vb-meteor-fall var(--m-dur, 3.6s) linear var(--m-del, 0s) infinite;
 }
+
 .vb-meteor::after {
   content: "";
   position: absolute;
@@ -33,48 +51,113 @@
   width: var(--m-tail, 86px);
   height: 1.2px;
   transform: translateY(-50%);
-  background: linear-gradient(to right, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.28) 40%, transparent 100%);
+  background: linear-gradient(to right, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.26) 42%, transparent 100%);
 }
+
 @keyframes vb-meteor-fall {
   0% { transform: rotate(var(--m-ang, 215deg)) translateX(0); opacity: 0; }
   8% { opacity: 1; }
-  72% { opacity: 0.92; }
+  72% { opacity: 0.9; }
   100% { transform: rotate(var(--m-ang, 215deg)) translateX(-560px); opacity: 0; }
 }
+
 .vb-bg-copy {
   position: relative;
   z-index: 2;
+  width: min(100%, 440px);
   max-width: 100%;
   box-sizing: border-box;
   text-align: center;
-  padding: 20px 30px;
-  border-radius: 18px;
+  padding: 22px 28px;
+  border-radius: 20px;
+  background: radial-gradient(ellipse 76% 74% at 50% 50%, rgba(5, 5, 7, 0.88) 0%, rgba(5, 5, 7, 0.58) 58%, transparent 100%);
   display: grid;
-  gap: 6px;
+  justify-items: center;
+  gap: 8px;
   pointer-events: none;
 }
-.vb-bg-copy strong { font-size: clamp(1.35rem, 4.5cqi, 2rem); font-weight: 700; letter-spacing: -0.03em; color: var(--ink); }
-.vb-bg-copy span { font: 400 12px/1.4 var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+
+.vb-bg-copy strong {
+  font-size: clamp(1.2rem, 5cqi, 1.75rem);
+  line-height: 1.16;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--ink, #fafafa);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
+}
+
+.vb-bg-copy span {
+  font: 400 clamp(11px, 3cqi, 12.5px)/1.45 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  letter-spacing: 0.01em;
+  color: var(--muted, #a1a1aa);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  max-width: 34ch;
+}
+
 @media (max-width: 560px) {
-  .vb-meteor-stage { height: 240px; }
-  .vb-bg-copy { padding: 14px 16px; }
+  .vb-meteor-stage {
+    height: 248px;
+    padding: 16px 14px;
+    border-radius: 12px;
+  }
+  .vb-bg-copy {
+    padding: 16px 18px;
+    gap: 6px;
+  }
 }
-@container (max-width: 520px) {
-  .vb-meteor-stage { height: 240px; }
-  .vb-bg-copy { padding: 14px 16px; }
+
+@container (max-width: 440px) {
+  .vb-meteor-stage {
+    height: 244px;
+    padding: 16px 12px;
+    border-radius: 12px;
+  }
+  .vb-bg-copy {
+    padding: 16px 16px;
+    gap: 6px;
+  }
 }
+
+@media (max-width: 412px) {
+  .vb-meteor-stage {
+    height: 232px;
+    padding: 14px 10px;
+  }
+  .vb-bg-copy {
+    padding: 14px 12px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vb-meteor { display: none !important; }
 }
 
 /* Stage light polarity */
 .stage[data-stage-theme="light"] .vb-meteor-stage {
-  background: radial-gradient(ellipse at 50% 0%, rgba(0, 0, 0, 0.03), transparent 68%), #ffffff;
+  border-color: rgba(15, 23, 42, 0.09);
+  background:
+    radial-gradient(ellipse 80% 58% at 50% -8%, rgba(15, 23, 42, 0.045), transparent 68%),
+    linear-gradient(180deg, #ffffff 0%, #f6f7f9 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 12px 28px -18px rgba(15, 23, 42, 0.14);
 }
+
+.stage[data-stage-theme="light"] .vb-bg-copy {
+  background: radial-gradient(ellipse 76% 74% at 50% 50%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.62) 58%, transparent 100%);
+}
+
+.stage[data-stage-theme="light"] .vb-bg-copy strong {
+  text-shadow: 0 1px 12px rgba(255, 255, 255, 0.92);
+}
+
 .stage[data-stage-theme="light"] .vb-meteor {
   background: #09090b;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.10), 0 0 6px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 0 6px rgba(0, 0, 0, 0.22);
 }
+
 .stage[data-stage-theme="light"] .vb-meteor::after {
-  background: linear-gradient(to right, rgba(9, 9, 11, 0.72) 0%, rgba(9, 9, 11, 0.20) 40%, transparent 100%);
+  background: linear-gradient(to right, rgba(9, 9, 11, 0.72) 0%, rgba(9, 9, 11, 0.2) 42%, transparent 100%);
 }

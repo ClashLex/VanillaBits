@@ -269,7 +269,7 @@ export function initShell() {
           <button type="button" class="docs-seg docs-seg--icon fav-btn" data-id="${entry.id}" aria-pressed="${String(favs.has(entry.id))}" title="Save to favorites">${ICON_HEART}</button>
           <button type="button" class="docs-seg docs-seg--icon share-btn" data-id="${entry.id}" title="Copy share link">${ICON_SHARE}</button>
         </div>
-        <button type="button" class="docs-btn ai-copy-btn" data-id="${entry.id}">${ICON_AI}<span>Copy for AI</span></button>
+        <button type="button" class="docs-btn ai-copy-btn" data-id="${entry.id}" aria-label="Copy component prompt for AI" title="Copy prompt for AI">${ICON_AI}<span class="ai-lbl-full">Copy for AI</span><span class="ai-lbl-short" aria-hidden="true">AI</span></button>
       </div>`;
 
     const tabTrack = bar.querySelector('.tab-track');

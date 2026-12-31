@@ -18,8 +18,9 @@ function entry(id, label, category, keywords) {
 }
 
 export const REGISTRY = [
-  // Buttons & Controls (8)
+  // Buttons & Controls (9)
   entry('cat-ear-buttons', 'Cat-Ear Buttons', 'buttons-controls', 'cat ear buttons metallic rim glint'),
+  entry('dropdown', 'Dropdown Menu', 'buttons-controls', 'buttoned dropdown select menu popover combobox options keyboard'),
   entry('elastic-slider', 'Elastic Slider', 'buttons-controls', 'elastic slider spring rubber stretch range'),
   entry('hold-to-confirm', 'Hold to Confirm', 'buttons-controls', 'hold confirm long press button wipe destructive'),
   entry('magnetic-button', 'Magnetic Button', 'buttons-controls', 'magnetic button hover pull'),

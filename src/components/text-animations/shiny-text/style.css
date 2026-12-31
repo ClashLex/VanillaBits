@@ -1,0 +1,55 @@
+.vb-shiny {
+  display: inline-block;
+  padding: 0.08em 0.06em;
+  font-size: clamp(1.65rem, 6.5cqi, 3.1rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+  text-align: center;
+  max-width: 100%;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background-image:
+    linear-gradient(
+      var(--sh-angle, 112deg),
+      transparent calc(50% - var(--sh-w, 16%)),
+      rgba(255, 255, 255, 0.4) calc(50% - var(--sh-w, 16%) * 0.45),
+      var(--sh-hi, #ffffff) 50%,
+      rgba(255, 255, 255, 0.4) calc(50% + var(--sh-w, 16%) * 0.45),
+      transparent calc(50% + var(--sh-w, 16%))
+    ),
+    linear-gradient(var(--sh-base, rgba(255, 255, 255, 0.44)), var(--sh-base, rgba(255, 255, 255, 0.44)));
+  background-size: 260% 100%, 100% 100%;
+  background-position: 120% 50%, 0 0;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: vb-shiny-sweep var(--sh-dur, 2.8s) cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite;
+  cursor: default;
+}
+.vb-shiny[data-trigger="hover"] { animation: none; background-position: 120% 50%, 0 0; cursor: pointer; }
+.vb-shiny[data-trigger="hover"]:hover { animation: vb-shiny-sweep var(--sh-dur, 1.4s) ease-out 1 forwards; }
+@keyframes vb-shiny-sweep {
+  0%, 12% { background-position: 120% 50%, 0 0; }
+  68%, 100% { background-position: -120% 50%, 0 0; }
+}
+@media (forced-colors: active) { .vb-shiny { -webkit-text-fill-color: currentColor; color: CanvasText; background: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .vb-shiny { animation: none !important; -webkit-text-fill-color: var(--ink); color: var(--ink); background: none; }
+}
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .vb-shiny {
+  --sh-base: #71717a;
+  --sh-hi: #000000;
+  background-image:
+    linear-gradient(
+      var(--sh-angle, 112deg),
+      transparent calc(50% - var(--sh-w, 16%)),
+      rgba(0, 0, 0, 0.35) calc(50% - var(--sh-w, 16%) * 0.45),
+      #000000 50%,
+      rgba(0, 0, 0, 0.35) calc(50% + var(--sh-w, 16%) * 0.45),
+      transparent calc(50% + var(--sh-w, 16%))
+    ),
+    linear-gradient(var(--sh-base), var(--sh-base));
+}

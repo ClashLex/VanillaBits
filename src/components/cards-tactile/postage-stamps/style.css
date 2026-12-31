@@ -1,0 +1,221 @@
+/* Real Philatelic Postage Stamps */
+.bt-stamps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  width: min(650px, 100%);
+  margin-inline: auto;
+  align-items: center;
+  justify-items: center;
+  --perf: 12px;
+  --paper: #faf5e9;
+  --paper-edge: #e7decb;
+  --pm-color: #1c1d21;
+}
+.bt-stamps[data-paper="white"] {
+  --paper: #ffffff;
+  --paper-edge: #e6e7ea;
+}
+.bt-stamps[data-ink="vermilion"] { --pm-color: #b82914; }
+.bt-stamps[data-ink="indigo"] { --pm-color: #1b3668; }
+
+.bt-stamp-card {
+  position: relative;
+  width: 100%;
+  max-width: 204px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transform: perspective(760px) rotate(var(--rot, 0deg)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px)) scale(var(--press, 1));
+  transition: transform 0.22s cubic-bezier(0.22, 1.3, 0.36, 1), filter 0.22s ease;
+  filter: drop-shadow(0 0.6px 0.8px rgba(27, 28, 31, 0.5)) drop-shadow(0 9px 14px rgba(27, 28, 31, 0.2));
+  will-change: transform;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.bt-stamp-card:hover {
+  z-index: 5;
+  filter: drop-shadow(0 0.8px 1px rgba(27, 28, 31, 0.48)) drop-shadow(0 18px 24px rgba(27, 28, 31, 0.26));
+}
+.bt-stamp-card.recoiling {
+  --press: 0.96;
+  transition: transform 0.08s ease-out, filter 0.08s ease-out;
+}
+
+/* Die-cut perforated cotton-rag paper carrier */
+.bt-stamp-paper {
+  position: relative;
+  display: block;
+  padding: 11px 11px 19px;
+  background:
+    radial-gradient(circle at calc(var(--perf) / 2) calc(var(--perf) / 2),
+      transparent calc(var(--perf) * 0.29),
+      var(--paper) calc(var(--perf) * 0.33))
+    calc(var(--perf) / -2) calc(var(--perf) / -2) / var(--perf) var(--perf) round;
+  overflow: hidden;
+}
+/* Subtle cotton paper fiber tooth */
+.bt-stamp-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(120, 96, 62, 0.03) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(25deg, rgba(27, 28, 31, 0.025) 0 1px, transparent 1px 5px);
+  pointer-events: none;
+}
+/* Engraved plate margin imprint at very bottom of paper */
+.bt-stamp-margin {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 7.5px;
+  text-align: center;
+  font: 500 6.8px/1 var(--font-mono);
+  letter-spacing: 0.14em;
+  color: #8c8475;
+  pointer-events: none;
+}
+
+/* Printed Intaglio Color Plate inside the paper border */
+.bt-stamp-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 8px 7px;
+  color: #ffffff;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.12), transparent 68%),
+    linear-gradient(165deg, var(--c), var(--c-deep));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.34),
+    inset 0 0 0 3px var(--c),
+    inset 0 0 0 3.8px rgba(255, 255, 255, 0.45),
+    0 0 0 1px rgba(27, 28, 31, 0.12);
+}
+.bt-stamp-dark .bt-stamp-inner {
+  color: #1b1c1f;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 252, 232, 0.35), transparent 68%),
+    linear-gradient(165deg, var(--c), #dc9f22);
+  box-shadow:
+    inset 0 0 0 1px rgba(27, 28, 31, 0.25),
+    inset 0 0 0 3px var(--c),
+    inset 0 0 0 3.8px rgba(27, 28, 31, 0.32),
+    0 0 0 1px rgba(27, 28, 31, 0.14);
+}
+
+.bt-stamp-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 3px 5px;
+  border-bottom: 1px solid currentColor;
+  border-bottom-color: color-mix(in srgb, currentColor 28%, transparent);
+}
+.bt-stamp-country {
+  font: 600 7.8px/1 var(--font-mono);
+  letter-spacing: 0.1em;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+.bt-stamp-denom {
+  font: 700 18px/0.95 var(--font-sans);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.bt-stamp-denom small {
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 1px;
+}
+
+.bt-stamp-plate {
+  display: block;
+  margin: 6px 0;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, currentColor 26%, transparent);
+  background: rgba(0, 0, 0, 0.08);
+}
+.bt-stamp-dark .bt-stamp-plate {
+  background: rgba(255, 250, 230, 0.18);
+}
+.bt-stamp-plate svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.bt-stamp-bot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 3px 1px;
+  border-top: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+}
+.bt-stamp-bot strong {
+  font: 700 10.5px/1.1 var(--font-sans);
+  letter-spacing: 0.07em;
+}
+.bt-stamp-serial {
+  font: 500 7.6px/1 var(--font-mono);
+  opacity: 0.82;
+  white-space: nowrap;
+}
+
+/* Pointer-tracked subtle paper gloss sheen */
+.bt-stamp-sheen {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 35%), rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 58%);
+  opacity: var(--sheen, 0);
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+}
+
+/* Rubber-Stamp Circular Date Cancellation (CDS + Wavy Killer Bars) */
+.bt-postmark {
+  position: absolute;
+  left: var(--pm-x, 46%);
+  top: var(--pm-y, 26%);
+  width: 132px;
+  color: var(--pm-color);
+  transform: translate(-50%, -50%) rotate(var(--pm-r, -12deg));
+  opacity: 0;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  z-index: 6;
+}
+.bt-stamp-card.stamped .bt-postmark {
+  opacity: 0.84;
+  animation: bt-thump 0.28s cubic-bezier(0.35, 0, 0.25, 1);
+}
+@keyframes bt-thump {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(calc(var(--pm-r, -12deg) - 9deg)) scale(1.75); }
+  58% { opacity: 0.94; transform: translate(-50%, -50%) rotate(var(--pm-r, -12deg)) scale(0.94); }
+  100% { opacity: 0.84; transform: translate(-50%, -50%) rotate(var(--pm-r, -12deg)) scale(1); }
+}
+
+@media (max-width: 900px) {
+  .bt-stamps {
+    gap: 18px;
+    grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .bt-stamps {
+    grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+    gap: 16px;
+  }
+  .bt-stamp-card { max-width: 210px; }
+}
+
+@media (max-width: 400px) {
+  .bt-stamps { grid-template-columns: 1fr; }
+}

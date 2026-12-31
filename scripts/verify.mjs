@@ -1,0 +1,1293 @@
+#!/usr/bin/env node
+/**
+ * VanillaBits static + live headless Chrome CDP verification harness.
+ * Node 22 ESM, zero external dependencies.
+ *
+ * Usage: node scripts/verify.mjs
+ */
+
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn, execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const REPO_ROOT = path.resolve(__dirname, '..');
+const CHROME_BIN = '/usr/bin/google-chrome';
+const SUBPATH_PREFIX = '/VanillaBits';
+const EXPECTED_COMPONENT_COUNT = 32;
+const ELEMENT_JS_COMPONENTS = new Set(['elastic-slider', 'radial-launcher']);
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+const EXTERNAL_FONT_HOSTS = new Set([
+  'fonts.googleapis.com',
+  'fonts.gstatic.com',
+]);
+
+const STUB_PATTERNS = [
+  '// Synchronized overflow-hidden',
+  '// DPR-scaled Float32Array',
+  '// Spawn ',
+];
+
+const results = [];
+const failures = [];
+const warnings = [];
+
+function recordPass(name, detail = '') {
+  results.push({ ok: true, name, detail });
+  console.log(`PASS  ${name}${detail ? ` — ${detail}` : ''}`);
+}
+
+function recordFail(name, detail = '') {
+  results.push({ ok: false, name, detail });
+  failures.push({ name, detail });
+  console.error(`FAIL  ${name}${detail ? ` — ${detail}` : ''}`);
+}
+
+function recordWarn(msg) {
+  warnings.push(msg);
+  console.warn(`WARN  ${msg}`);
+}
+
+function assertCheck(condition, name, failDetail, passDetail = '') {
+  if (condition) recordPass(name, passDetail);
+  else recordFail(name, failDetail);
+  return Boolean(condition);
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function walkFiles(dir, predicate) {
+  const out = [];
+  if (!fs.existsSync(dir)) return out;
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name === 'node_modules' || entry.name === '.git') continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walkFiles(full, predicate));
+    } else if (!predicate || predicate(full)) {
+      out.push(full);
+    }
+  }
+  return out.sort();
+}
+
+function rel(p) {
+  return path.relative(REPO_ROOT, p).split(path.sep).join('/');
+}
+
+function stripCssCommentsAndAnalyzeBraces(cssText) {
+  let noComments = '';
+  let depth = 0;
+  let minDepth = 0;
+  let unclosedComment = false;
+  let unclosedString = false;
+  let line = 1;
+  let firstNegativeLine = null;
+
+  for (let i = 0; i < cssText.length; i++) {
+    const ch = cssText[i];
+    const next = cssText[i + 1];
+
+    if (ch === '\n') {
+      line++;
+      noComments += '\n';
+      continue;
+    }
+
+    // Block comment
+    if (ch === '/' && next === '*') {
+      const end = cssText.indexOf('*/', i + 2);
+      if (end === -1) {
+        unclosedComment = true;
+        break;
+      }
+      const slice = cssText.slice(i, end + 2);
+      for (const c of slice) {
+        if (c === '\n') {
+          line++;
+          noComments += '\n';
+        }
+      }
+      i = end + 1;
+      continue;
+    }
+
+    // Quoted string
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      noComments += ch;
+      i++;
+      let closed = false;
+      while (i < cssText.length) {
+        const sc = cssText[i];
+        noComments += sc;
+        if (sc === '\n') line++;
+        if (sc === '\\') {
+          if (i + 1 < cssText.length) {
+            i++;
+            noComments += cssText[i];
+            if (cssText[i] === '\n') line++;
+          }
+        } else if (sc === quote) {
+          closed = true;
+          break;
+        }
+        i++;
+      }
+      if (!closed) unclosedString = true;
+      continue;
+    }
+
+    noComments += ch;
+    if (ch === '{') {
+      depth++;
+    } else if (ch === '}') {
+      depth--;
+      if (depth < minDepth) {
+        minDepth = depth;
+        if (firstNegativeLine === null) firstNegativeLine = line;
+      }
+    }
+  }
+
+  return { noComments, depth, minDepth, firstNegativeLine, unclosedComment, unclosedString };
+}
+
+function stripCommentsForAssetScan(content, ext) {
+  if (ext === '.html') {
+    return content.replace(/<!--[\s\S]*?-->/g, '');
+  }
+  if (ext === '.css') {
+    return content.replace(/\/\*[\s\S]*?\*\//g, '');
+  }
+  // For .js/.mjs, remove block comments, HTML comments inside templates, and pure // comment lines
+  // (avoiding naive // stripping inside strings/URLs/regexes).
+  return content
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .split('\n')
+    .filter((ln) => !/^\s*\/\//.test(ln))
+    .join('\n');
+}
+
+function extractHtmlIds(htmlFragment) {
+  const withoutComments = htmlFragment.replace(/<!--[\s\S]*?-->/g, '');
+  const ids = [];
+  // Match opening tags (excluding closing tags and declarations), scanning attributes for id="..."
+  const tagRe = /<(?!\/|!|\?)[a-zA-Z][a-zA-Z0-9-]*\b([^>]*)>/g;
+  let tagMatch;
+  while ((tagMatch = tagRe.exec(withoutComments)) !== null) {
+    const attrs = tagMatch[1];
+    const idRe = /(?:^|\s)id\s*=\s*(?:"([^"]+)"|'([^']+)')/gi;
+    let idMatch;
+    while ((idMatch = idRe.exec(attrs)) !== null) {
+      ids.push(idMatch[1] ?? idMatch[2]);
+    }
+  }
+  return ids;
+}
+
+function isExternalFontUrl(urlStr) {
+  try {
+    const u = new URL(urlStr);
+    return EXTERNAL_FONT_HOSTS.has(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/* ============================================================================
+ * A. Static Verification Checks
+ * ============================================================================ */
+
+async function runStaticChecks() {
+  console.log('\n=== Static Checks ===');
+
+  // 1. .nojekyll exists at repo root
+  const nojekyllPath = path.join(REPO_ROOT, '.nojekyll');
+  assertCheck(
+    fs.existsSync(nojekyllPath) && fs.statSync(nojekyllPath).isFile(),
+    'static:nojekyll',
+    '.nojekyll missing at repository root',
+    '.nojekyll exists'
+  );
+
+  // 2. Import src/core/registry.js and verify all 32 component folders
+  const registryPath = path.join(REPO_ROOT, 'src', 'core', 'registry.js');
+  let registryMod = null;
+  let REGISTRY = [];
+  let ORDER = [];
+  try {
+    registryMod = await import(pathToFileURL(registryPath).href);
+    REGISTRY = Array.isArray(registryMod.REGISTRY) ? registryMod.REGISTRY : [];
+    ORDER = Array.isArray(registryMod.ORDER) ? registryMod.ORDER : REGISTRY.map((r) => r.id);
+    assertCheck(
+      REGISTRY.length === EXPECTED_COMPONENT_COUNT,
+      'static:registry-count',
+      `Expected ${EXPECTED_COMPONENT_COUNT} REGISTRY entries, got ${REGISTRY.length}`,
+      `${REGISTRY.length} components in REGISTRY`
+    );
+  } catch (err) {
+    recordFail('static:registry-import', `Failed to import src/core/registry.js: ${err.message}`);
+  }
+
+  const registryIds = new Set();
+  const duplicateRegIds = [];
+  for (const entry of REGISTRY) {
+    if (registryIds.has(entry.id)) duplicateRegIds.push(entry.id);
+    registryIds.add(entry.id);
+  }
+  if (REGISTRY.length > 0) {
+    assertCheck(
+      duplicateRegIds.length === 0,
+      'static:registry-unique-ids',
+      `Duplicate IDs in REGISTRY: ${duplicateRegIds.join(', ')}`,
+      'all REGISTRY IDs unique'
+    );
+
+    const missingFiles = [];
+    const expectedFolders = new Set();
+    for (const entry of REGISTRY) {
+      const compDir = path.join(REPO_ROOT, 'src', 'components', entry.category, entry.id);
+      expectedFolders.add(`${entry.category}/${entry.id}`);
+      if (!fs.existsSync(compDir) || !fs.statSync(compDir).isDirectory()) {
+        missingFiles.push(`missing folder src/components/${entry.category}/${entry.id}`);
+        continue;
+      }
+      for (const reqFile of ['index.js', 'style.css']) {
+        const fp = path.join(compDir, reqFile);
+        if (!fs.existsSync(fp)) missingFiles.push(rel(fp));
+      }
+      if (ELEMENT_JS_COMPONENTS.has(entry.id)) {
+        const elFp = path.join(compDir, 'element.js');
+        if (!fs.existsSync(elFp)) missingFiles.push(rel(elFp));
+      }
+    }
+
+    // Check for stray folders under src/components/<category>/<id>
+    const extraFolders = [];
+    const compRoot = path.join(REPO_ROOT, 'src', 'components');
+    if (fs.existsSync(compRoot)) {
+      for (const catEnt of fs.readdirSync(compRoot, { withFileTypes: true })) {
+        if (!catEnt.isDirectory()) continue;
+        const catDir = path.join(compRoot, catEnt.name);
+        for (const idEnt of fs.readdirSync(catDir, { withFileTypes: true })) {
+          if (!idEnt.isDirectory()) continue;
+          const key = `${catEnt.name}/${idEnt.name}`;
+          if (!expectedFolders.has(key)) extraFolders.push(key);
+        }
+      }
+    }
+
+    assertCheck(
+      missingFiles.length === 0 && extraFolders.length === 0,
+      'static:component-folders',
+      [
+        missingFiles.length ? `Missing: ${missingFiles.join(', ')}` : '',
+        extraFolders.length ? `Unexpected: ${extraFolders.join(', ')}` : '',
+      ].filter(Boolean).join(' | '),
+      `all ${REGISTRY.length} folders + required files present`
+    );
+  }
+
+  // 3. node --check on every .js and .mjs file under src/ and scripts/
+  const jsFiles = [
+    ...walkFiles(path.join(REPO_ROOT, 'src'), (f) => /\.(?:js|mjs)$/.test(f)),
+    ...walkFiles(path.join(REPO_ROOT, 'scripts'), (f) => /\.(?:js|mjs)$/.test(f)),
+  ];
+  const syntaxFailures = [];
+  for (const file of jsFiles) {
+    try {
+      execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
+    } catch (err) {
+      const stderr = err.stderr?.toString().trim() || err.message;
+      syntaxFailures.push(`${rel(file)}: ${stderr.split('\n')[0]}`);
+    }
+  }
+  assertCheck(
+    jsFiles.length > 0 && syntaxFailures.length === 0,
+    'static:node-check',
+    syntaxFailures.length ? syntaxFailures.join('; ') : 'No .js/.mjs files found',
+    `${jsFiles.length} files passed node --check`
+  );
+
+  // 4. CSS checks under styles/ and src/
+  const cssFiles = [
+    ...walkFiles(path.join(REPO_ROOT, 'styles'), (f) => f.endsWith('.css')),
+    ...walkFiles(path.join(REPO_ROOT, 'src'), (f) => f.endsWith('.css')),
+  ];
+  const cssBraceErrors = [];
+  const cssNavStarErrors = [];
+  const cssSpaceGroteskErrors = [];
+
+  for (const file of cssFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    const analysis = stripCssCommentsAndAnalyzeBraces(content);
+    if (analysis.depth !== 0 || analysis.minDepth < 0 || analysis.unclosedComment || analysis.unclosedString) {
+      const reasons = [];
+      if (analysis.depth !== 0) reasons.push(`final depth ${analysis.depth}`);
+      if (analysis.minDepth < 0) reasons.push(`negative depth at line ${analysis.firstNegativeLine}`);
+      if (analysis.unclosedComment) reasons.push('unclosed comment');
+      if (analysis.unclosedString) reasons.push('unclosed string');
+      cssBraceErrors.push(`${rel(file)} (${reasons.join(', ')})`);
+    }
+    if (/\.nav-item\.active\s+\.nav-star\b/.test(analysis.noComments)) {
+      cssNavStarErrors.push(rel(file));
+    }
+    if (/Space\s+Grotesk/i.test(analysis.noComments)) {
+      cssSpaceGroteskErrors.push(rel(file));
+    }
+  }
+
+  assertCheck(
+    cssFiles.length > 0 && cssBraceErrors.length === 0,
+    'static:css-braces',
+    cssBraceErrors.length ? cssBraceErrors.join('; ') : 'No .css files found',
+    `${cssFiles.length} CSS files balanced`
+  );
+  assertCheck(
+    cssNavStarErrors.length === 0,
+    'static:css-nav-star-selector',
+    `Broken .nav-item.active .nav-star descendant selector in: ${cssNavStarErrors.join(', ')}`,
+    'no broken .nav-item.active .nav-star selector'
+  );
+  assertCheck(
+    cssSpaceGroteskErrors.length === 0,
+    'static:css-no-space-grotesk',
+    `Stale Space Grotesk reference in: ${cssSpaceGroteskErrors.join(', ')}`,
+    'zero stale Space Grotesk declarations'
+  );
+
+  // 5. Zero root-absolute local asset paths in index.html and src/
+  const indexHtmlPath = path.join(REPO_ROOT, 'index.html');
+  const indexHtml = fs.existsSync(indexHtmlPath) ? fs.readFileSync(indexHtmlPath, 'utf8') : '';
+  const assetScanFiles = [
+    ...(fs.existsSync(indexHtmlPath) ? [indexHtmlPath] : []),
+    ...walkFiles(path.join(REPO_ROOT, 'src'), (f) => /\.(?:js|mjs|css|html)$/.test(f)),
+  ];
+  const rootAbsHits = [];
+  const rootAbsRe = /(?:href|src)\s*=\s*["']\/(?!\/)/gi;
+  for (const file of assetScanFiles) {
+    const raw = fs.readFileSync(file, 'utf8');
+    const cleaned = stripCommentsForAssetScan(raw, path.extname(file));
+    let match;
+    rootAbsRe.lastIndex = 0;
+    while ((match = rootAbsRe.exec(cleaned)) !== null) {
+      const snippet = cleaned.slice(match.index, Math.min(cleaned.length, match.index + 40)).replace(/\s+/g, ' ');
+      rootAbsHits.push(`${rel(file)}: ${snippet}`);
+    }
+  }
+  assertCheck(
+    fs.existsSync(indexHtmlPath) && rootAbsHits.length === 0,
+    'static:no-root-absolute-paths',
+    !fs.existsSync(indexHtmlPath) ? 'index.html missing' : rootAbsHits.join(' | '),
+    `checked ${assetScanFiles.length} files, 0 root-absolute local paths`
+  );
+
+  // 6. Unit-test highlightCode() directly (Bug 5)
+  const codePanelPath = path.join(REPO_ROOT, 'src', 'core', 'code-panel.js');
+  try {
+    const codePanelMod = await import(pathToFileURL(codePanelPath).href);
+    if (typeof codePanelMod.highlightCode !== 'function') {
+      recordFail('static:highlight-code-unit', 'src/core/code-panel.js does not export highlightCode()');
+    } else {
+      const sample = 'const url = "https://example.com/a//b"; // comment';
+      const out = codePanelMod.highlightCode(sample);
+      const hasUrlInStr = /<span class="syn-str">[^<]*https:\/\/example\.com\/a\/\/b[^<]*<\/span>/.test(out);
+      const hasCommentInCm = /<span class="syn-cm">[^<]*\/\/ comment[^<]*<\/span>/.test(out);
+      const noNestedStrCm = !/<span class="syn-str">[^<]*<span class="syn-cm">/.test(out);
+      assertCheck(
+        hasUrlInStr && hasCommentInCm && noNestedStrCm,
+        'static:highlight-code-unit',
+        `Unexpected highlightCode output: ${out}`,
+        'URL preserved in .syn-str and trailing // in .syn-cm'
+      );
+    }
+  } catch (err) {
+    recordFail('static:highlight-code-unit', `Import/run failed: ${err.message}`);
+  }
+
+  // 7. Import every component index.js and verify contract + unique IDs
+  if (REGISTRY.length > 0) {
+    const hadHTMLElement = 'HTMLElement' in globalThis;
+    const prevHTMLElement = globalThis.HTMLElement;
+    const hadCustomElements = 'customElements' in globalThis;
+    const prevCustomElements = globalThis.customElements;
+    const hadMatchMedia = 'matchMedia' in globalThis;
+    const prevMatchMedia = globalThis.matchMedia;
+
+    // Minimal browser API stubs so Custom Element element.js modules import cleanly in Node.
+    if (!hadHTMLElement) globalThis.HTMLElement = class HTMLElement {};
+    if (!hadCustomElements) {
+      globalThis.customElements = {
+        get: () => undefined,
+        define: () => {},
+      };
+    }
+    if (!hadMatchMedia) {
+      globalThis.matchMedia = () => ({
+        matches: false,
+        addEventListener() {},
+        removeEventListener() {},
+      });
+    }
+
+    const contractErrors = [];
+    const idOwners = new Map();
+    const duplicateIds = [];
+
+    const addIds = (owner, html) => {
+      for (const id of extractHtmlIds(html)) {
+        if (idOwners.has(id)) {
+          duplicateIds.push(`${id} (${idOwners.get(id)} & ${owner})`);
+        } else {
+          idOwners.set(id, owner);
+        }
+      }
+    };
+
+    if (indexHtml) addIds('index.html', indexHtml);
+
+    try {
+      for (const entry of REGISTRY) {
+        const modPath = path.join(REPO_ROOT, 'src', 'components', entry.category, entry.id, 'index.js');
+        if (!fs.existsSync(modPath)) {
+          contractErrors.push(`${entry.id}: missing index.js`);
+          continue;
+        }
+        let mod;
+        try {
+          mod = await import(pathToFileURL(modPath).href);
+        } catch (err) {
+          contractErrors.push(`${entry.id}: import failed (${err.message})`);
+          continue;
+        }
+        if (!mod.meta || typeof mod.meta !== 'object') {
+          contractErrors.push(`${entry.id}: missing meta export`);
+        } else {
+          if (mod.meta.id !== entry.id) contractErrors.push(`${entry.id}: meta.id mismatch (${mod.meta.id})`);
+          if (mod.meta.label !== entry.label) contractErrors.push(`${entry.id}: meta.label mismatch (${mod.meta.label})`);
+          if (mod.meta.category !== entry.category) contractErrors.push(`${entry.id}: meta.category mismatch (${mod.meta.category})`);
+        }
+        if (typeof mod.template !== 'string' || !mod.template.trim()) {
+          contractErrors.push(`${entry.id}: template must be non-empty string`);
+        } else {
+          // dynamic-island uses inline #isl-presets inside the stage (matching source monolith L5762-5823).
+          const hasControls = entry.id === 'dynamic-island'
+            ? /id\s*=\s*["']isl-presets["']/.test(mod.template) || /class\s*=\s*["'][^"']*\bcustomize-card\b/.test(mod.template)
+            : /class\s*=\s*["'][^"']*\bcustomize-card\b/.test(mod.template);
+          if (!hasControls) {
+            contractErrors.push(
+              entry.id === 'dynamic-island'
+                ? `${entry.id}: template missing .customize-card or #isl-presets`
+                : `${entry.id}: template missing .customize-card`
+            );
+          }
+          if (!/class\s*=\s*["'][^"']*\bprops-table\b/.test(mod.template)) {
+            contractErrors.push(`${entry.id}: template missing .props-table`);
+          }
+          addIds(entry.id, mod.template);
+        }
+        if (typeof mod.init !== 'function') {
+          contractErrors.push(`${entry.id}: init must be a function`);
+        }
+      }
+    } finally {
+      if (!hadHTMLElement) delete globalThis.HTMLElement;
+      else globalThis.HTMLElement = prevHTMLElement;
+      if (!hadCustomElements) delete globalThis.customElements;
+      else globalThis.customElements = prevCustomElements;
+      if (!hadMatchMedia) delete globalThis.matchMedia;
+      else globalThis.matchMedia = prevMatchMedia;
+    }
+
+    assertCheck(
+      contractErrors.length === 0,
+      'static:component-contracts',
+      contractErrors.join(' | '),
+      `all ${REGISTRY.length} components export valid meta/template/init (.props-table on all 32; .customize-card on 31, inline #isl-presets on dynamic-island)`
+    );
+    assertCheck(
+      duplicateIds.length === 0,
+      'static:unique-html-ids',
+      `Duplicate IDs: ${duplicateIds.join(', ')}`,
+      `${idOwners.size} unique IDs across index.html + ${REGISTRY.length} templates`
+    );
+  }
+
+  return { REGISTRY, ORDER };
+}
+
+/* ============================================================================
+ * B. Static HTTP Server (supports / and /VanillaBits/)
+ * ============================================================================ */
+
+function startStaticServer() {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
+      let pathname;
+      try {
+        pathname = decodeURIComponent(reqUrl.pathname);
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'text/plain' });
+        res.end('Bad Request');
+        return;
+      }
+
+      if (pathname === SUBPATH_PREFIX) {
+        res.writeHead(302, { Location: `${SUBPATH_PREFIX}/` });
+        res.end();
+        return;
+      }
+
+      if (pathname.startsWith(`${SUBPATH_PREFIX}/`)) {
+        pathname = pathname.slice(SUBPATH_PREFIX.length);
+      }
+
+      if (pathname === '/') pathname = '/index.html';
+
+      const targetPath = path.resolve(REPO_ROOT, `.${pathname}`);
+      if (targetPath !== REPO_ROOT && !targetPath.startsWith(REPO_ROOT + path.sep)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain' });
+        res.end('Forbidden');
+        return;
+      }
+
+      fs.stat(targetPath, (err, stat) => {
+        if (err || !stat.isFile()) {
+          res.writeHead(404, { 'Content-Type': 'text/plain' });
+          res.end(`Not Found: ${reqUrl.pathname}`);
+          return;
+        }
+        const ext = path.extname(targetPath).toLowerCase();
+        const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+        res.writeHead(200, {
+          'Content-Type': contentType,
+          'Cache-Control': 'no-store',
+        });
+        fs.createReadStream(targetPath).pipe(res);
+      });
+    });
+
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({ server, port: addr.port });
+    });
+  });
+}
+
+/* ============================================================================
+ * C. Headless Chrome + Minimal CDP Client (Node 22 built-in WebSocket)
+ * ============================================================================ */
+
+async function launchChrome(userDataDir) {
+  const args = [
+    '--headless=new',
+    '--no-sandbox',
+    '--disable-gpu',
+    '--disable-dev-shm-usage',
+    '--remote-debugging-port=0',
+    `--user-data-dir=${userDataDir}`,
+    '--window-size=1440,900',
+    'about:blank',
+  ];
+
+  const proc = spawn(CHROME_BIN, args, {
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+
+  const wsUrl = await new Promise((resolve, reject) => {
+    let settled = false;
+    let stderrBuf = '';
+
+    const timer = setTimeout(() => {
+      if (settled) return;
+      // Fallback: check DevToolsActivePort file
+      const portFile = path.join(userDataDir, 'DevToolsActivePort');
+      if (fs.existsSync(portFile)) {
+        const lines = fs.readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
+        if (lines.length >= 2) {
+          settled = true;
+          resolve(`ws://127.0.0.1:${lines[0]}${lines[1]}`);
+          return;
+        }
+      }
+      settled = true;
+      reject(new Error(`Timed out waiting for Chrome DevTools URL. stderr:\n${stderrBuf}`));
+    }, 15000);
+
+    proc.stderr.on('data', (chunk) => {
+      stderrBuf += chunk.toString();
+      const match = stderrBuf.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+      if (match && !settled) {
+        settled = true;
+        clearTimeout(timer);
+        resolve(match[1]);
+      }
+    });
+
+    proc.on('error', (err) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      }
+    });
+
+    proc.on('exit', (code, signal) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(new Error(`Chrome exited early (code=${code}, signal=${signal}). stderr:\n${stderrBuf}`));
+      }
+    });
+  });
+
+  const debugPort = new URL(wsUrl).port;
+  const targetsRes = await fetch(`http://127.0.0.1:${debugPort}/json/list`);
+  if (!targetsRes.ok) throw new Error(`Failed to fetch /json/list: HTTP ${targetsRes.status}`);
+  const targets = await targetsRes.json();
+  let pageTarget = targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+  if (!pageTarget) {
+    const newRes = await fetch(`http://127.0.0.1:${debugPort}/json/new?about:blank`, { method: 'PUT' });
+    if (!newRes.ok) throw new Error(`Failed to create CDP page target: HTTP ${newRes.status}`);
+    pageTarget = await newRes.json();
+  }
+
+  return { proc, pageWsUrl: pageTarget.webSocketDebuggerUrl };
+}
+
+class CdpClient {
+  constructor(wsUrl) {
+    this.wsUrl = wsUrl;
+    this.ws = null;
+    this.nextId = 1;
+    this.pending = new Map();
+    this.handlers = new Map();
+  }
+
+  async connect() {
+    this.ws = new WebSocket(this.wsUrl);
+    await new Promise((resolve, reject) => {
+      const onOpen = () => {
+        cleanup();
+        resolve();
+      };
+      const onErr = (err) => {
+        cleanup();
+        reject(new Error(`CDP WebSocket error: ${err?.message || 'connection failed'}`));
+      };
+      const cleanup = () => {
+        this.ws.removeEventListener('open', onOpen);
+        this.ws.removeEventListener('error', onErr);
+      };
+      this.ws.addEventListener('open', onOpen);
+      this.ws.addEventListener('error', onErr);
+    });
+
+    this.ws.addEventListener('message', (event) => {
+      let msg;
+      try {
+        msg = JSON.parse(String(event.data));
+      } catch {
+        return;
+      }
+      if (typeof msg.id === 'number') {
+        const entry = this.pending.get(msg.id);
+        if (entry) {
+          this.pending.delete(msg.id);
+          if (msg.error) entry.reject(new Error(`${entry.method}: ${msg.error.message}`));
+          else entry.resolve(msg.result);
+        }
+        return;
+      }
+      if (msg.method) {
+        const list = this.handlers.get(msg.method);
+        if (list) {
+          for (const cb of list) cb(msg.params);
+        }
+      }
+    });
+
+    this.ws.addEventListener('close', () => {
+      for (const [, entry] of this.pending) {
+        entry.reject(new Error(`CDP socket closed while awaiting ${entry.method}`));
+      }
+      this.pending.clear();
+    });
+  }
+
+  on(method, cb) {
+    if (!this.handlers.has(method)) this.handlers.set(method, []);
+    this.handlers.get(method).push(cb);
+  }
+
+  send(method, params = {}) {
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject, method });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+
+  async evalJson(expression) {
+    const res = await this.send('Runtime.evaluate', {
+      expression,
+      returnByValue: true,
+      awaitPromise: true,
+    });
+    if (res.exceptionDetails) {
+      const desc =
+        res.exceptionDetails.exception?.description ||
+        res.exceptionDetails.text ||
+        'Runtime evaluation exception';
+      throw new Error(desc);
+    }
+    return res.result?.value;
+  }
+
+  async waitFor(expression, timeoutMs = 10000, intervalMs = 50) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const val = await this.evalJson(expression);
+      if (val) return val;
+      await sleep(intervalMs);
+    }
+    throw new Error(`Timed out after ${timeoutMs}ms waiting for: ${expression}`);
+  }
+
+  close() {
+    if (this.ws && this.ws.readyState < WebSocket.CLOSING) {
+      this.ws.close();
+    }
+  }
+}
+
+/* ============================================================================
+ * D. Live Browser Verification Suite
+ * ============================================================================ */
+
+async function runBrowserChecks(REGISTRY, ORDER) {
+  console.log('\n=== Live Headless Chrome CDP Checks ===');
+
+  let server = null;
+  let chromeProc = null;
+  let cdp = null;
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vanillabits-verify-'));
+
+  const errorEvents = [];
+  const requestUrls = new Map();
+  let currentPhase = 'boot';
+  const pushError = (kind, message) => {
+    errorEvents.push({ phase: currentPhase, kind, message });
+  };
+
+  try {
+    const srv = await startStaticServer();
+    server = srv.server;
+    const baseSubpath = `http://127.0.0.1:${srv.port}${SUBPATH_PREFIX}/index.html`;
+    const baseRoot = `http://127.0.0.1:${srv.port}/index.html`;
+
+    const chrome = await launchChrome(userDataDir);
+    chromeProc = chrome.proc;
+
+    cdp = new CdpClient(chrome.pageWsUrl);
+    await cdp.connect();
+
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    await cdp.send('Network.enable');
+
+    cdp.on('Runtime.consoleAPICalled', (params) => {
+      if (params.type !== 'error') return;
+      const text = (params.args || [])
+        .map((a) => a.value ?? a.description ?? a.type)
+        .join(' ');
+      pushError('console.error', text);
+    });
+
+    cdp.on('Runtime.exceptionThrown', (params) => {
+      const details = params.exceptionDetails || {};
+      const msg = details.exception?.description || details.text || 'Uncaught exception';
+      pushError('exception', msg);
+    });
+
+    cdp.on('Network.requestWillBeSent', (params) => {
+      requestUrls.set(params.requestId, params.request?.url || '');
+    });
+
+    cdp.on('Network.responseReceived', (params) => {
+      const status = params.response?.status ?? 0;
+      const url = params.response?.url || requestUrls.get(params.requestId) || '';
+      if (status >= 400) {
+        if (isExternalFontUrl(url)) {
+          recordWarn(`External font HTTP ${status} ignored (${currentPhase}): ${url}`);
+        } else {
+          pushError('http', `HTTP ${status} for ${url}`);
+        }
+      }
+    });
+
+    cdp.on('Network.loadingFailed', (params) => {
+      if (params.canceled) return;
+      const url = requestUrls.get(params.requestId) || '';
+      const errText = params.errorText || 'loading failed';
+      if (isExternalFontUrl(url)) {
+        recordWarn(`External font blocked/offline ignored (${currentPhase}): ${url} (${errText})`);
+      } else {
+        pushError('network', `${errText} for ${url || '(unknown url)'}`);
+      }
+    });
+
+    // Navigate to GitHub Pages subpath simulation
+    currentPhase = 'subpath-boot';
+    await cdp.send('Page.navigate', { url: baseSubpath });
+    await cdp.waitFor(
+      `(() => {
+        const v = document.querySelector('#view-vu-meter.active');
+        const c = v?.querySelector('pre code');
+        return Boolean(v && c && c.dataset.raw && c.dataset.raw.length > 0);
+      })()`,
+      12000
+    );
+    await sleep(100);
+
+    assertCheck(
+      errorEvents.length === 0,
+      'live:subpath-boot',
+      errorEvents.map((e) => `[${e.kind}] ${e.message}`).join(' | '),
+      `${SUBPATH_PREFIX}/index.html booted #view-vu-meter with 0 errors`
+    );
+
+    // 1. A11y fix: aria-label on #search-input and #cmd-input
+    currentPhase = 'a11y';
+    const a11y = await cdp.evalJson(`(() => ({
+      search: document.getElementById('search-input')?.getAttribute('aria-label')?.trim() || '',
+      cmd: document.getElementById('cmd-input')?.getAttribute('aria-label')?.trim() || '',
+    }))()`);
+    assertCheck(
+      Boolean(a11y.search) && Boolean(a11y.cmd),
+      'live:a11y-aria-labels',
+      `search aria-label="${a11y.search}", cmd aria-label="${a11y.cmd}"`,
+      `#search-input="${a11y.search}", #cmd-input="${a11y.cmd}"`
+    );
+
+    // 2. Bug 1: .nav-star visible on inactive saved item
+    currentPhase = 'bug1-nav-star';
+    const favBefore = await cdp.evalJson(`(() => {
+      const btn = document.querySelector('#view-vu-meter .fav-btn');
+      if (!btn) return { ok: false, reason: 'missing #view-vu-meter .fav-btn' };
+      const wasPressed = btn.getAttribute('aria-pressed') === 'true';
+      if (!wasPressed) btn.click();
+      return { ok: true, pressed: btn.getAttribute('aria-pressed') };
+    })()`);
+
+    if (!favBefore.ok) {
+      recordFail('live:bug1-nav-star', favBefore.reason);
+    } else {
+      await cdp.evalJson(`document.querySelector('.nav-item[data-view="cat-ear-buttons"]')?.click()`);
+      await cdp.waitFor(`Boolean(document.querySelector('#view-cat-ear-buttons.active'))`, 10000);
+      await sleep(60);
+
+      const starStyle = await cdp.evalJson(`(() => {
+        const item = document.querySelector('.nav-item[data-view="vu-meter"]');
+        const star = item?.querySelector('.nav-star');
+        if (!item || !star) return null;
+        const cs = getComputedStyle(star);
+        return {
+          hasSavedAttr: item.hasAttribute('data-saved'),
+          isActive: item.classList.contains('active'),
+          width: cs.width,
+          height: cs.height,
+          display: cs.display,
+        };
+      })()`);
+
+      assertCheck(
+        Boolean(starStyle) &&
+          starStyle.hasSavedAttr &&
+          !starStyle.isActive &&
+          starStyle.width === '6px' &&
+          starStyle.height === '6px' &&
+          starStyle.display !== 'none',
+        'live:bug1-nav-star',
+        `Unexpected inactive saved .nav-star state: ${JSON.stringify(starStyle)}`,
+        `inactive vu-meter .nav-star rendered (${starStyle?.width}x${starStyle?.height}, display=${starStyle?.display})`
+      );
+    }
+
+    // 3. Bug 3: HUD keyboard sync on ']' without mouse click
+    currentPhase = 'bug3-hud-kbd';
+    const beforeHud = await cdp.evalJson(`(() => {
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      const active = document.querySelector('.view.active');
+      return {
+        id: active ? active.id.replace(/^view-/, '') : null,
+        hud: document.getElementById('vb-top-hud')?.textContent || '',
+      };
+    })()`);
+
+    await cdp.send('Input.dispatchKeyEvent', {
+      type: 'keyDown',
+      key: ']',
+      text: ']',
+      code: 'BracketRight',
+      windowsVirtualKeyCode: 221,
+      nativeVirtualKeyCode: 221,
+    });
+    await cdp.send('Input.dispatchKeyEvent', {
+      type: 'keyUp',
+      key: ']',
+      code: 'BracketRight',
+      windowsVirtualKeyCode: 221,
+      nativeVirtualKeyCode: 221,
+    });
+
+    await cdp.waitFor(
+      `(() => {
+        const active = document.querySelector('.view.active');
+        const id = active ? active.id.replace(/^view-/, '') : null;
+        return Boolean(id && id !== ${JSON.stringify(beforeHud.id)});
+      })()`,
+      8000
+    );
+    await sleep(60);
+
+    const afterHud = await cdp.evalJson(`(() => {
+      const active = document.querySelector('.view.active');
+      const id = active ? active.id.replace(/^view-/, '') : null;
+      return {
+        id,
+        hud: document.getElementById('vb-top-hud')?.textContent || '',
+        railName: active?.querySelector('.stage-hud-top .stage-hud-name')?.textContent || '',
+      };
+    })()`);
+
+    const newIdx = ORDER.indexOf(afterHud.id) + 1;
+    const expectedIdxToken = `IDX ${String(newIdx).padStart(2, '0')}/${ORDER.length}`;
+    assertCheck(
+      newIdx > 0 && afterHud.hud.includes(expectedIdxToken),
+      'live:bug3-hud-kbd-sync',
+      `After ']' (${beforeHud.id} -> ${afterHud.id}), #vb-top-hud="${afterHud.hud}", expected "${expectedIdxToken}"`,
+      `${beforeHud.id} -> ${afterHud.id}; #vb-top-hud updated to "${afterHud.hud.trim()}"`
+    );
+
+    // 4. Visit ALL 32 components
+    const allViewFailures = [];
+    for (const entry of REGISTRY) {
+      currentPhase = `component:${entry.id}`;
+      const startErrCount = errorEvents.length;
+
+      const clicked = await cdp.evalJson(`(() => {
+        const btn = document.querySelector('.nav-item[data-view=${JSON.stringify(entry.id)}]');
+        if (!btn) return false;
+        btn.scrollIntoView({ block: 'center' });
+        btn.click();
+        return true;
+      })()`);
+
+      if (!clicked) {
+        allViewFailures.push(`${entry.id}: sidebar .nav-item not found`);
+        continue;
+      }
+
+      try {
+        await cdp.waitFor(
+          `(() => {
+            const v = document.querySelector('#view-' + ${JSON.stringify(entry.id)} + '.active');
+            const c = v?.querySelector('[data-panel="code"] pre code') || v?.querySelector('pre code');
+            return Boolean(v && c && c.dataset.raw && c.dataset.raw.length > 0);
+          })()`,
+          10000
+        );
+      } catch (err) {
+        allViewFailures.push(`${entry.id}: mount/code timeout (${err.message})`);
+        continue;
+      }
+
+      await sleep(60);
+
+      const raw = await cdp.evalJson(`(() => {
+        const v = document.querySelector('#view-' + ${JSON.stringify(entry.id)});
+        const c = v?.querySelector('[data-panel="code"] pre code') || v?.querySelector('pre code');
+        return c?.dataset.raw || '';
+      })()`);
+
+      const viewErrs = errorEvents.slice(startErrCount);
+      const issues = [];
+      if (raw.length <= 250) issues.push(`raw.length=${raw.length} (expected >250)`);
+      if (!raw.includes('<style>')) issues.push('missing <style>');
+      for (const stub of STUB_PATTERNS) {
+        if (raw.includes(stub)) issues.push(`contains stub "${stub}"`);
+      }
+      if (raw.includes('<!-- Analog VU Meter (') && !raw.includes('<style>')) {
+        issues.push('contains VU Meter stub without <style>');
+      }
+      if (viewErrs.length > 0) {
+        issues.push(viewErrs.map((e) => `[${e.kind}] ${e.message}`).join('; '));
+      }
+
+      if (issues.length > 0) {
+        allViewFailures.push(`${entry.id}: ${issues.join(' | ')}`);
+      }
+    }
+
+    assertCheck(
+      allViewFailures.length === 0,
+      'live:all-32-components',
+      allViewFailures.join(' || '),
+      `visited all ${REGISTRY.length} components: complete code snippets, 0 stubs, 0 errors`
+    );
+
+    // 5. Bug 2: Code tab freshness & highlighting
+    const bug2Targets = [
+      { id: 'cat-ear-buttons', actionExpr: `(() => { const el = document.querySelector('#ce-show-label'); if (!el) return 'missing #ce-show-label'; el.click(); return 'toggled #ce-show-label'; })()` },
+      { id: 'magnetic-button', actionExpr: `(() => { const el = document.querySelector('#mag-style .pill-opt:not(.active)'); if (!el) return 'missing inactive #mag-style .pill-opt'; el.click(); return 'clicked #mag-style pill'; })()` },
+      { id: 'spotlight-card', actionExpr: `(() => { const el = document.querySelector('#spot-shape .pill-opt:not(.active)'); if (!el) return 'missing inactive #spot-shape .pill-opt'; el.click(); return 'clicked #spot-shape pill'; })()` },
+    ];
+
+    for (const target of bug2Targets) {
+      currentPhase = `bug2:${target.id}`;
+      await cdp.evalJson(`document.querySelector('.nav-item[data-view=${JSON.stringify(target.id)}]')?.click()`);
+      await cdp.waitFor(`Boolean(document.querySelector('#view-${target.id}.active'))`, 10000);
+      await cdp.evalJson(`document.querySelector('#view-${target.id} [data-tab="code"]')?.click()`);
+      await cdp.waitFor(`(() => {
+        const panel = document.querySelector('#view-${target.id} [data-panel="code"]');
+        const code = panel?.querySelector('pre code');
+        return Boolean(panel && !panel.hidden && code && code.dataset.raw);
+      })()`, 8000);
+      await sleep(60);
+
+      const before = await cdp.evalJson(`(() => {
+        const code = document.querySelector('#view-${target.id} [data-panel="code"] pre code');
+        return {
+          raw: code?.dataset.raw || '',
+          tagOrKwSpans: code ? code.querySelectorAll('.syn-tag, .syn-kw').length : 0,
+        };
+      })()`);
+
+      if (before.tagOrKwSpans === 0) {
+        recordFail(`live:bug2-${target.id}`, 'Initial Code tab missing .syn-tag/.syn-kw highlight spans');
+        continue;
+      }
+
+      const actionResult = await cdp.evalJson(target.actionExpr);
+      if (actionResult.startsWith('missing ')) {
+        recordFail(`live:bug2-${target.id}`, actionResult);
+        continue;
+      }
+
+      let changed = false;
+      try {
+        await cdp.waitFor(`(() => {
+          const code = document.querySelector('#view-${target.id} [data-panel="code"] pre code');
+          return Boolean(code && code.dataset.raw !== ${JSON.stringify(before.raw)});
+        })()`, 2500);
+        changed = true;
+      } catch {
+        changed = false;
+      }
+
+      const after = await cdp.evalJson(`(() => {
+        const code = document.querySelector('#view-${target.id} [data-panel="code"] pre code');
+        return {
+          rawLen: code?.dataset.raw?.length || 0,
+          spans: code ? code.querySelectorAll('.syn-tag, .syn-kw, .syn-str').length : 0,
+        };
+      })()`);
+
+      assertCheck(
+        changed && after.spans > 0,
+        `live:bug2-${target.id}`,
+        `action="${actionResult}", changed=${changed}, afterSpans=${after.spans}`,
+        `${actionResult}; dataset.raw updated (len ${before.raw.length} -> ${after.rawLen}) with ${after.spans} highlight spans`
+      );
+
+      // Return to Preview tab so view state stays clean
+      await cdp.evalJson(`document.querySelector('#view-${target.id} [data-tab="preview"]')?.click()`);
+    }
+
+    // 6. Bug 4: rAF idling when navigating away
+    currentPhase = 'bug4-raf';
+    await cdp.evalJson(`(() => {
+      if (!window.__vbOrigRaf) {
+        window.__vbOrigRaf = window.requestAnimationFrame.bind(window);
+        window.__vbRafCount = 0;
+        window.requestAnimationFrame = function(cb) {
+          window.__vbRafCount++;
+          return window.__vbOrigRaf(cb);
+        };
+      }
+    })()`);
+
+    // 6a. flickering-grid
+    await cdp.evalJson(`document.querySelector('.nav-item[data-view="flickering-grid"]')?.click()`);
+    await cdp.waitFor(`Boolean(document.querySelector('#view-flickering-grid.active'))`, 10000);
+    await sleep(100);
+    await cdp.evalJson(`window.__vbRafCount = 0`);
+    await sleep(250);
+    const fgActiveTicks = await cdp.evalJson(`window.__vbRafCount`);
+
+    await cdp.evalJson(`document.querySelector('.nav-item[data-view="shiny-text"]')?.click()`);
+    await cdp.waitFor(`Boolean(document.querySelector('#view-shiny-text.active'))`, 10000);
+    await sleep(120);
+    await cdp.evalJson(`window.__vbRafCount = 0`);
+    await sleep(250);
+    const fgIdleTicks = await cdp.evalJson(`window.__vbRafCount`);
+
+    assertCheck(
+      fgActiveTicks > 0 && fgIdleTicks === 0,
+      'live:bug4-raf-flickering-grid',
+      `activeTicks=${fgActiveTicks} (expected >0), idleTicksAfterLeave=${fgIdleTicks} (expected 0)`,
+      `active=${fgActiveTicks} ticks, after leaving to shiny-text=0 ticks`
+    );
+
+    // 6b. spotlight-card with #spot-ambient enabled
+    await cdp.evalJson(`document.querySelector('.nav-item[data-view="spotlight-card"]')?.click()`);
+    await cdp.waitFor(`Boolean(document.querySelector('#view-spotlight-card.active'))`, 10000);
+    const ambientState = await cdp.evalJson(`(() => {
+      const cb = document.getElementById('spot-ambient');
+      if (!cb) return { ok: false, reason: 'missing #spot-ambient' };
+      if (!cb.checked) cb.click();
+      return { ok: cb.checked };
+    })()`);
+
+    if (!ambientState.ok) {
+      recordFail('live:bug4-raf-spotlight-card', ambientState.reason || 'could not enable #spot-ambient');
+    } else {
+      await sleep(100);
+      await cdp.evalJson(`window.__vbRafCount = 0`);
+      await sleep(250);
+      const spotActiveTicks = await cdp.evalJson(`window.__vbRafCount`);
+
+      await cdp.evalJson(`document.querySelector('.nav-item[data-view="shiny-text"]')?.click()`);
+      await cdp.waitFor(`Boolean(document.querySelector('#view-shiny-text.active'))`, 10000);
+      await sleep(120);
+      await cdp.evalJson(`window.__vbRafCount = 0`);
+      await sleep(250);
+      const spotIdleTicks = await cdp.evalJson(`window.__vbRafCount`);
+
+      assertCheck(
+        spotActiveTicks > 0 && spotIdleTicks === 0,
+        'live:bug4-raf-spotlight-card',
+        `activeTicks=${spotActiveTicks} (expected >0), idleTicksAfterLeave=${spotIdleTicks} (expected 0)`,
+        `ambient active=${spotActiveTicks} ticks, after leaving to shiny-text=0 ticks`
+      );
+    }
+
+    // 7. Root path /index.html check
+    currentPhase = 'root-boot';
+    const rootErrStart = errorEvents.length;
+    await cdp.send('Page.navigate', { url: baseRoot });
+    await cdp.waitFor(
+      `(() => {
+        const v = document.querySelector('#view-vu-meter.active');
+        const c = v?.querySelector('pre code');
+        return Boolean(v && c && c.dataset.raw && c.dataset.raw.length > 0);
+      })()`,
+      12000
+    );
+    await sleep(100);
+    const rootErrs = errorEvents.slice(rootErrStart);
+    assertCheck(
+      rootErrs.length === 0,
+      'live:root-path-boot',
+      rootErrs.map((e) => `[${e.kind}] ${e.message}`).join(' | '),
+      '/index.html booted with 0 errors and 0 404s'
+    );
+
+    // Final catch-all assertion for any untracked console/network errors across whole session
+    assertCheck(
+      errorEvents.length === 0,
+      'live:zero-total-errors',
+      errorEvents.map((e) => `(${e.phase}) [${e.kind}] ${e.message}`).join(' | '),
+      '0 console errors, 0 uncaught exceptions, 0 local 404/network failures'
+    );
+  } finally {
+    try { cdp?.close(); } catch { /* ignore */ }
+
+    if (chromeProc && chromeProc.exitCode === null) {
+      try {
+        chromeProc.kill('SIGTERM');
+        await new Promise((resolve) => {
+          const t = setTimeout(() => {
+            try { chromeProc.kill('SIGKILL'); } catch { /* ignore */ }
+            resolve();
+          }, 3000);
+          chromeProc.once('exit', () => {
+            clearTimeout(t);
+            resolve();
+          });
+        });
+      } catch { /* ignore */ }
+    }
+
+    try {
+      fs.rmSync(userDataDir, { recursive: true, force: true });
+    } catch { /* ignore */ }
+
+    if (server) {
+      await new Promise((resolve) => server.close(() => resolve()));
+    }
+  }
+}
+
+async function main() {
+  console.log(`VanillaBits verification root: ${REPO_ROOT}`);
+  const { REGISTRY, ORDER } = await runStaticChecks();
+
+  if (REGISTRY.length > 0) {
+    await runBrowserChecks(REGISTRY, ORDER);
+  } else {
+    recordFail('live:skipped', 'Skipped live Chrome checks because REGISTRY could not be loaded');
+  }
+
+  const passed = results.filter((r) => r.ok).length;
+  console.log('\n=== Summary ===');
+  console.log(`Passed: ${passed}/${results.length}`);
+  if (warnings.length) console.log(`Warnings: ${warnings.length}`);
+  if (failures.length) {
+    console.error(`Failed: ${failures.length}`);
+    for (const f of failures) {
+      console.error(`  - ${f.name}: ${f.detail}`);
+    }
+    process.exitCode = 1;
+  } else {
+    console.log('ALL CHECKS PASSED.');
+  }
+}
+
+main().catch((err) => {
+  console.error('Fatal verifier error:', err);
+  process.exitCode = 1;
+});

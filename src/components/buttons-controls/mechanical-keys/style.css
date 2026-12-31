@@ -1,0 +1,66 @@
+/* B2 · Mechanical Keys */
+.bt-deck {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: min(540px, 100%);
+  margin-inline: auto;
+  padding: 16px;
+  border-radius: 20px;
+  background: linear-gradient(#fff, #eff0f2);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #1b1c1f18, 0 12px 24px -12px #1b1c1f33;
+  --bt-travel: 5px;
+  --bt-hot-top: #f0603f;
+  --bt-hot-bot: #d8431f;
+  --bt-hot-rim: #a62f12;
+  --bt-hot-skirt: #a8341a;
+  --bt-hot-edge: #7e2410;
+}
+.bt-key {
+  height: 54px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  font: 500 14.5px/1 var(--font-sans);
+  color: #1b1c1f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  background: linear-gradient(#fff, #f3f4f5);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #1b1c1f1f, 0 var(--bt-travel, 5px) 0 #cfd1d5, 0 var(--bt-travel, 5px) 0 1px #1b1c1f26, 0 calc(var(--bt-travel, 5px) + 4px) 10px #1b1c1f26;
+  transition: transform 0.07s, box-shadow 0.07s;
+  user-select: none;
+  white-space: nowrap;
+}
+.bt-key kbd {
+  font: 600 11px/1 var(--font-mono);
+  padding: 3px 5px;
+  border-radius: 5px;
+  background: #1b1c1f0f;
+  color: #5d6068;
+}
+.bt-key.bt-key-hot {
+  background: linear-gradient(var(--bt-hot-top, #f0603f), var(--bt-hot-bot, #d8431f));
+  color: #fff;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 #ffffff66, 0 0 0 1px var(--bt-hot-rim, #a62f12), 0 var(--bt-travel, 5px) 0 var(--bt-hot-skirt, #a8341a), 0 var(--bt-travel, 5px) 0 1px var(--bt-hot-edge, #7e2410), 0 calc(var(--bt-travel, 5px) + 4px) 10px #1b1c1f33;
+}
+.bt-key.bt-key-hot kbd { background: #ffffff29; color: #fff; }
+.bt-key:active, .bt-key.down {
+  transform: translateY(calc(var(--bt-travel, 5px) - 1px));
+  box-shadow: inset 0 2px 4px #1b1c1f1f, 0 0 0 1px #1b1c1f26, 0 1px 0 #cfd1d5, 0 2px 3px #1b1c1f26;
+}
+.bt-key.bt-key-hot:active, .bt-key.bt-key-hot.down {
+  box-shadow: inset 0 2px 5px #00000055, 0 0 0 1px var(--bt-hot-rim, #a62f12), 0 1px 0 var(--bt-hot-skirt, #a8341a), 0 2px 3px #1b1c1f33;
+}
+.bt-deck[data-kbd="false"] kbd { display: none; }
+
+@media (max-width: 560px) {
+  .bt-deck {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px;
+    gap: 10px;
+  }
+}

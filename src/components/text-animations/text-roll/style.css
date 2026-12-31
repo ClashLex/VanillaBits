@@ -1,0 +1,32 @@
+.vb-roll {
+  font-size: clamp(1.65rem, 6.2cqi, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.18;
+  text-align: center;
+  max-width: 100%;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+}
+.vb-roll-word { display: inline-flex; white-space: nowrap; }
+.vb-roll-ch {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  perspective: 520px;
+  padding-bottom: 0.06em;
+}
+.vb-roll-front, .vb-roll-back {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+.vb-roll-front { transform: translateY(0%) rotateX(0deg); opacity: 1; }
+.vb-roll-back { transform: translateY(105%) rotateX(-75deg); opacity: 0; }
+.vb-roll-spacer { visibility: hidden; display: inline-block; }

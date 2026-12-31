@@ -1,0 +1,80 @@
+/* Scratch-Off Ticket */
+.bt-ticket-wrap {
+  width: min(390px, 100%);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bt-ticket {
+  position: relative;
+  border-radius: 16px;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(125deg, #fffefa, #fbf6e8);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #1b1c1f20, 0 14px 26px -10px #1b1c1f2a;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bt-ticket-under {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  text-align: center;
+  border: 2px dashed #f0522f44;
+  margin: 10px;
+  border-radius: 10px;
+}
+.bt-ticket-tag {
+  font: 600 10px/1 var(--font-mono);
+  letter-spacing: 0.14em;
+  color: #79756a;
+}
+.bt-ticket-code {
+  font: 700 26px/1.1 var(--font-mono);
+  letter-spacing: 0.04em;
+  color: var(--hot, #f0522f);
+}
+.bt-ticket-sub { font-size: 13px; color: #5d6068; }
+.bt-scratch-cvs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  transition: opacity 0.3s ease;
+}
+.bt-scratch-cvs.cleared { opacity: 0; pointer-events: none; }
+.bt-ticket-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bt-ticket-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 99px;
+  background: #e2e4e8;
+  box-shadow: inset 0 1px 3px #1b1c1f2e;
+  overflow: hidden;
+}
+.bt-ticket-fill {
+  width: 0%;
+  height: 100%;
+  background: var(--hot, #f0522f);
+  border-radius: 99px;
+  transition: width 0.12s ease-out;
+}
+.bt-ticket-pct {
+  font: 600 11.5px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted, #5d6068);
+  min-width: 34px;
+  text-align: right;
+}

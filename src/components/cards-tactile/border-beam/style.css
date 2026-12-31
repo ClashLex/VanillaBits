@@ -1,0 +1,93 @@
+/* Border Beam */
+.vb-beam-card {
+  position: relative;
+  width: min(390px, 100%);
+  padding: 26px 26px 22px;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.06), transparent 65%), #0a0a0c;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  overflow: hidden;
+  display: grid;
+  gap: 10px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  color: var(--ink, #fafafa);
+  --beam-size: 160px;
+  --beam-dur: 6s;
+  --beam-w: 1.5px;
+  --beam-dir: normal;
+}
+.vb-beam-ring {
+  pointer-events: none;
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: var(--beam-w) solid transparent;
+  -webkit-mask: linear-gradient(transparent, transparent), linear-gradient(#000, #000);
+  -webkit-mask-clip: padding-box, border-box;
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(transparent, transparent), linear-gradient(#000, #000);
+  mask-clip: padding-box, border-box;
+  mask-composite: intersect;
+}
+.vb-beam-dot {
+  position: absolute;
+  width: var(--beam-size);
+  aspect-ratio: 1;
+  background: linear-gradient(to left, #ffffff 0%, rgba(255, 255, 255, 0.55) 35%, transparent 78%);
+  offset-path: rect(0 auto auto 0 round 16px);
+  offset-anchor: 90% 50%;
+  animation: vb-beam-run var(--beam-dur) linear infinite var(--beam-dir);
+}
+.vb-beam-dot.vb-beam-dot-2 {
+  opacity: 0.45;
+  animation-delay: calc(var(--beam-dur) * -0.5);
+}
+@keyframes vb-beam-run {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+@supports not (offset-path: rect(0 auto auto 0 round 16px)) {
+  .vb-beam-dot {
+    inset: -50%;
+    width: auto;
+    background: conic-gradient(from 0deg, transparent 70%, #ffffff 94%, transparent 100%);
+    animation: vb-beam-spin var(--beam-dur) linear infinite var(--beam-dir);
+  }
+  .vb-beam-dot.vb-beam-dot-2 { display: none; }
+  @keyframes vb-beam-spin { to { transform: rotate(360deg); } }
+}
+.vb-beam-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vb-beam-kicker { font: 500 11px/1 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.vb-beam-pill {
+  font: 500 10px/1 var(--font-mono);
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.04);
+}
+.vb-beam-card h3 { font-size: 19px; font-weight: 600; letter-spacing: -0.025em; }
+.vb-beam-card p { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+.vb-beam-meta {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  font: 500 11px/1 var(--font-mono);
+  color: var(--dim);
+}
+@media (prefers-reduced-motion: reduce) {
+  .vb-beam-dot { display: none !important; }
+}
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .vb-beam-card {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.09);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.07);
+}
+.stage[data-stage-theme="light"] .vb-beam-dot {
+  background: linear-gradient(to left, #000000 0%, rgba(0, 0, 0, 0.42) 35%, transparent 78%);
+}
+.stage[data-stage-theme="light"] .vb-beam-pill { background: rgba(0, 0, 0, 0.04); }

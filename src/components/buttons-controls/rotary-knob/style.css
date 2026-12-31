@@ -1,0 +1,100 @@
+/* B6 · Rotary Detent Knob */
+.bt-knob-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 32px;
+  border-radius: 24px;
+  background: linear-gradient(#fff, #eff0f2);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #1b1c1f16, 0 16px 28px -14px #1b1c1f30;
+}
+.bt-knob-ring {
+  position: relative;
+  width: 156px;
+  height: 156px;
+  display: grid;
+  place-items: center;
+}
+.bt-knob-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.bt-knob-track {
+  fill: none;
+  stroke: #d7d9de;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 263.89 351.86;
+}
+.bt-knob-arc {
+  fill: none;
+  stroke: var(--hot);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 263.89 351.86;
+  stroke-dashoffset: 105;
+  transition: stroke-dashoffset 0.08s ease-out;
+}
+.bt-knob-unit[data-arc="false"] .bt-knob-arc,
+.bt-knob-unit[data-arc="false"] .bt-knob-track { opacity: 0; }
+.bt-knob-well {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e5e7eb;
+  box-shadow: inset 0 3px 8px #1b1c1f2e, inset 0 0 0 1px #1b1c1f1a, 0 1px 0 #fff;
+}
+.bt-knob-dial {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  border: 0;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  background:
+    conic-gradient(from 0deg, #fff0 0 28deg, #ffffff8c 52deg, #fff0 76deg, #00000014 140deg, #fff0 205deg, #ffffff66 232deg, #fff0 260deg),
+    radial-gradient(circle at 35% 28%, #fcfcfd 0%, #e4e6ea 62%, #cfd2d8 100%);
+  box-shadow: inset 0 1.5px 1px #ffffffe6, inset 0 -2px 4px #1b1c1f26, 0 0 0 1px #1b1c1f2e, 0 6px 12px #1b1c1f2b;
+  transform: rotate(var(--deg, 27deg));
+}
+.bt-knob-dial:active { cursor: grabbing; }
+.bt-knob-unit[data-finish="charcoal"] .bt-knob-dial {
+  background:
+    conic-gradient(from 0deg, #fff0 0 30deg, #ffffff24 54deg, #fff0 82deg, #00000033 150deg, #fff0 220deg),
+    radial-gradient(circle at 35% 28%, #3c3f47 0%, #23252a 64%, #17181c 100%);
+}
+.bt-knob-unit[data-finish="cream"] .bt-knob-dial {
+  background: radial-gradient(circle at 35% 28%, #fffdf8 0%, #f1eadc 65%, #dcd3c1 100%);
+}
+.bt-knob-notch {
+  position: absolute;
+  left: 50%;
+  top: 9px;
+  width: 3.5px;
+  height: 15px;
+  border-radius: 2px;
+  transform: translateX(-50%);
+  background: var(--hot);
+  box-shadow: inset 0 1px 1px #7e241066, 0 0 0 0.5px #1b1c1f1a;
+}
+.bt-knob-meta { text-align: center; }
+.bt-knob-label {
+  display: block;
+  font: 600 10px/1 var(--font-mono);
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.bt-knob-val {
+  display: block;
+  margin-top: 4px;
+  font: 700 22px/1.1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}

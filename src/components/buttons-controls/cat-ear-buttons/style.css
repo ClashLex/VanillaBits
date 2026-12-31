@@ -1,0 +1,55 @@
+/* 02 · Cat-Ear Buttons (No Hyperlinks) */
+.ce-bar {
+  --s: min(var(--ce-size, 64px), 17cqi);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--s) * .28);
+  font: 600 calc(var(--s) * .34)/1 var(--font-sans, system-ui, sans-serif);
+  color: #fdfdfe;
+}
+.ce-label { margin-right: calc(var(--s) * .12); white-space: nowrap; text-shadow: 0 1px 3px #0007; }
+.ce-label[hidden] { display: none; }
+.ce-btn {
+  position: relative; width: var(--s); height: var(--s); padding: 0; border: 0; border-radius: 32.5%;
+  display: grid; place-items: center; color: #fff; cursor: pointer; outline: none;
+  background: linear-gradient(#353941,#2f333b 45%,#20232a);
+  box-shadow: 0 0 0 1px #15171c66,0 calc(var(--s)*.08) calc(var(--s)*.18) #0007,inset 0 calc(var(--s)*-.06) calc(var(--s)*.12) #0005;
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none;
+  transition: transform .18s ease-out;
+}
+.ce-btn:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.ce-btn::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: calc(var(--s)*.04); pointer-events: none;
+  background: conic-gradient(#8c9098,#676b73 20deg,#5e626a 30deg,#63676f 40deg,#b7bbc3 50deg,#fdffff 60deg,#e2e7f2 70deg,#484b56 80deg,#31353d 90deg,#32363e 100deg,#575b63 110deg,#7f838b 120deg,#a6aab2 130deg,#d9dde5 140deg,#bfc3c9 150deg,#6a6d7a 160deg,#5a5e66 170deg,#6f737b 180deg,#9599a1 200deg,#63676f 210deg,#41454d 220deg,#8b8f97 230deg,#caced4 240deg,#84b4f7 250deg,#2f5fae 255deg,#3f475a 262deg,#393d45 280deg,#62666e 290deg,#8b8f97 300deg,#b7bbc3 310deg,#e4e8f0 320deg,#91959d 330deg,#676b73 340deg,#8c9098);
+  -webkit-mask: linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.ce-icon { filter: drop-shadow(0 2px 2px #0009); fill: currentColor; }
+.ce-ear {
+  position: absolute; top: -8.7%; width: 17%; height: auto; overflow: visible; pointer-events: none; z-index: 2;
+  transform-origin: 50% 75%; opacity: 0; transform: translateY(55%) scale(.7,.25);
+  transition: transform .13s ease-in, opacity .13s ease-in;
+}
+.ce-ear.l { left: 22.5%; --tilt: -11deg; }
+.ce-ear.r { left: 59%; --tilt: 11deg; }
+.ce-ear.r path { transform: scaleX(-1); transform-origin: 15px 0; }
+.ce-glint { position: absolute; top: 0; left: 30%; width: 56%; height: calc(var(--s)*.033); overflow: hidden; opacity: 0; pointer-events: none; z-index: 1; background: #858a93; }
+.ce-glint::after { content: ""; position: absolute; inset: 0; transform: translateX(-101%); background: linear-gradient(90deg,#fff0,#f4f7fc 30% 70%,#fff0); }
+.ce-btn.on { transform: translateY(calc(var(--s)*-.02)); }
+.ce-btn.on .ce-ear { opacity: 1; transform: none; animation: ce-ear .34s linear; }
+.ce-btn.on .ce-glint { opacity: 1; width: 40%; transition: opacity .12s .08s; }
+.ce-btn.on .ce-glint::after { animation: ce-glint .18s .29s linear; }
+.ce-btn:active { transform: scale(.96); }
+@keyframes ce-ear {
+  0% { opacity:0; transform:translateY(55%) scale(.7,.25) }
+  20% { opacity:1; transform:translateY(20%) scale(.9,.7) }
+  38% { transform:translateY(-6%) scale(1,1.08) }
+  55%,76% { transform:rotate(var(--tilt)) }
+  100% { transform:none }
+}
+@keyframes ce-glint { to { transform:translateX(101%) } }
+
+@media (max-width: 560px) {
+  .ce-label { flex-basis: 100%; text-align: center; }
+}

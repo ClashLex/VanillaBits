@@ -1,0 +1,22 @@
+.decrypt-stage-text {
+  font: 600 clamp(1.05rem, 4.8cqi, 1.9rem)/1.35 var(--font-mono);
+  letter-spacing: -0.02em;
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  user-select: none;
+  text-align: center;
+  width: min(100%, 28ch);
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+.decrypt-stage-text .enc { color: var(--accent); opacity: 0.65; }
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .decrypt-box {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.12);
+  color: #09090b;
+}

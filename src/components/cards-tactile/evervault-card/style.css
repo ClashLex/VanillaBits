@@ -1,0 +1,100 @@
+/* Evervault Matrix Card */
+.vb-ev-frame {
+  position: relative;
+  padding: 10px;
+  width: min(320px, 100%);
+}
+.vb-ev-cross {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  color: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+  z-index: 4;
+}
+.vb-ev-cross.tl { top: 3px; left: 3px; }
+.vb-ev-cross.tr { top: 3px; right: 3px; }
+.vb-ev-cross.bl { bottom: 3px; left: 3px; }
+.vb-ev-cross.br { bottom: 3px; right: 3px; }
+.vb-ev-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  border: 1px solid var(--border-hi, rgba(255, 255, 255, 0.22));
+  background: #060607;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  cursor: crosshair;
+  user-select: none;
+  touch-action: pan-y;
+  --ev-x: 50%;
+  --ev-y: 50%;
+  --ev-r: 220px;
+}
+.vb-ev-ambient {
+  position: absolute;
+  inset: 0;
+  padding: 10px;
+  font: 500 11px/1.22 var(--font-mono);
+  color: rgba(255, 255, 255, 0.14);
+  word-break: break-all;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+.vb-ev-pattern {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.78;
+  transition: opacity 0.35s ease;
+  -webkit-mask-image: radial-gradient(var(--ev-r) circle at var(--ev-x) var(--ev-y), #ffffff 0%, rgba(255, 255, 255, 0.6) 45%, transparent 100%);
+  mask-image: radial-gradient(var(--ev-r) circle at var(--ev-x) var(--ev-y), #ffffff 0%, rgba(255, 255, 255, 0.6) 45%, transparent 100%);
+}
+.vb-ev-card:hover .vb-ev-pattern, .vb-ev-card.active .vb-ev-pattern { opacity: 1; }
+.vb-ev-bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(240px circle at var(--ev-x) var(--ev-y), rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04) 60%, transparent 85%);
+}
+.vb-ev-chars {
+  position: absolute;
+  inset: 0;
+  padding: 10px;
+  font: 600 11px/1.22 var(--font-mono);
+  color: var(--ink);
+  word-break: break-all;
+  white-space: pre-wrap;
+  opacity: 0.92;
+}
+.vb-ev-badge {
+  position: relative;
+  z-index: 2;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 6, 8, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  font: 700 18px/1 var(--font-sans);
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .vb-ev-cross { color: rgba(0, 0, 0, 0.45); }
+.stage[data-stage-theme="light"] .vb-ev-card { background: #ffffff; }
+.stage[data-stage-theme="light"] .vb-ev-ambient { color: rgba(0, 0, 0, 0.11); }
+.stage[data-stage-theme="light"] .vb-ev-bg {
+  background: radial-gradient(240px circle at var(--ev-x) var(--ev-y), rgba(0, 0, 0, 0.11), rgba(0, 0, 0, 0.03) 60%, transparent 85%);
+}
+.stage[data-stage-theme="light"] .vb-ev-badge {
+  background: rgba(255, 255, 255, 0.90);
+  border-color: rgba(0, 0, 0, 0.16);
+  color: #09090b;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.10);
+}

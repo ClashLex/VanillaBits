@@ -1,0 +1,68 @@
+.vb-meteor-stage {
+  position: relative;
+  width: 100%;
+  height: 300px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.055), transparent 68%), #040405;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  justify-self: stretch;
+}
+.vb-meteor-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vb-meteor {
+  position: absolute;
+  top: -18px;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 0 10px 2px rgba(255, 255, 255, 0.65);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: vb-meteor-fall var(--m-dur, 3.6s) linear var(--m-del, 0s) infinite;
+}
+.vb-meteor::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  width: var(--m-tail, 86px);
+  height: 1.2px;
+  transform: translateY(-50%);
+  background: linear-gradient(to right, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.28) 40%, transparent 100%);
+}
+@keyframes vb-meteor-fall {
+  0% { transform: rotate(var(--m-ang, 215deg)) translateX(0); opacity: 0; }
+  8% { opacity: 1; }
+  72% { opacity: 0.92; }
+  100% { transform: rotate(var(--m-ang, 215deg)) translateX(-560px); opacity: 0; }
+}
+.vb-bg-copy {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 20px 30px;
+  border-radius: 18px;
+  display: grid;
+  gap: 6px;
+  pointer-events: none;
+}
+.vb-bg-copy strong { font-size: clamp(1.35rem, 4.5cqi, 2rem); font-weight: 700; letter-spacing: -0.03em; color: var(--ink); }
+.vb-bg-copy span { font: 400 12px/1.4 var(--font-mono); color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  .vb-meteor { display: none !important; }
+}
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .vb-meteor-stage {
+  background: radial-gradient(ellipse at 50% 0%, rgba(0, 0, 0, 0.03), transparent 68%), #ffffff;
+}
+.stage[data-stage-theme="light"] .vb-meteor {
+  background: #09090b;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.10), 0 0 6px rgba(0, 0, 0, 0.22);
+}
+.stage[data-stage-theme="light"] .vb-meteor::after {
+  background: linear-gradient(to right, rgba(9, 9, 11, 0.72) 0%, rgba(9, 9, 11, 0.20) 40%, transparent 100%);
+}

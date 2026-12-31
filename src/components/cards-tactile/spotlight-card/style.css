@@ -1,0 +1,103 @@
+/* Spotlight Card */
+.spot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 14px;
+  width: min(560px, 100%);
+}
+.spot-card {
+  position: relative;
+  padding: 24px;
+  border-radius: 16px;
+  background: #0c0c0c;
+  border: 1px solid #262626;
+  overflow: hidden;
+  display: grid;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--ink, #fafafa);
+  --mx: 50%;
+  --my: 50%;
+  --spot-size: 240px;
+  --spot-intensity: 0.18;
+  --spot-softness: 70%;
+  --spot-border: 0.65;
+  --spot-on: 0;
+  --spot-flare: 1;
+}
+.spot-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--spot-on);
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    calc(var(--spot-size) * var(--spot-flare)) circle at var(--mx) var(--my),
+    rgba(255, 255, 255, calc(var(--spot-intensity) * var(--spot-flare))),
+    transparent var(--spot-softness)
+  );
+}
+.spot-card[data-shape="beam"]::before {
+  background: radial-gradient(
+    calc(var(--spot-size) * 0.9 * var(--spot-flare)) calc(var(--spot-size) * 1.45) ellipse at var(--mx) 0%,
+    rgba(255, 255, 255, calc(var(--spot-intensity) * 1.25 * var(--spot-flare))),
+    transparent var(--spot-softness)
+  );
+}
+.spot-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: calc(var(--spot-on) * var(--spot-border));
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    calc(var(--spot-size) * 0.85) circle at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.9),
+    transparent 65%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.spot-card > * { position: relative; z-index: 1; }
+.spot-role { font: 500 11px/1 var(--font-mono); color: var(--accent, #f0522f); letter-spacing: 0.04em; text-transform: uppercase; }
+.spot-card h3 { font-size: 16px; font-weight: 650; letter-spacing: -0.02em; }
+.spot-card p { font-size: 13px; color: var(--muted, #a1a1aa); }
+
+@media (max-width: 560px) {
+  .spot-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .spot-card {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.10);
+  color: #09090b;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
+}
+.stage[data-stage-theme="light"] .spot-card::before {
+  background: radial-gradient(
+    calc(var(--spot-size) * var(--spot-flare)) circle at var(--mx) var(--my),
+    rgba(9, 9, 11, calc(var(--spot-intensity) * 0.55 * var(--spot-flare))),
+    transparent var(--spot-softness)
+  );
+}
+.stage[data-stage-theme="light"] .spot-card[data-shape="beam"]::before {
+  background: radial-gradient(
+    calc(var(--spot-size) * 0.9 * var(--spot-flare)) calc(var(--spot-size) * 1.45) ellipse at var(--mx) 0%,
+    rgba(9, 9, 11, calc(var(--spot-intensity) * 0.65 * var(--spot-flare))),
+    transparent var(--spot-softness)
+  );
+}
+.stage[data-stage-theme="light"] .spot-card::after {
+  background: radial-gradient(
+    calc(var(--spot-size) * 0.85) circle at var(--mx) var(--my),
+    rgba(9, 9, 11, 0.65),
+    transparent 65%
+  );
+}

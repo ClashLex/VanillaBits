@@ -1,0 +1,40 @@
+/* Split-Flap Board */
+.nx-flap-wrap {
+  container-type: inline-size;
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+.nx-flap {
+  display: flex;
+  gap: 4px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid #333;
+  background: #161616;
+  cursor: pointer;
+  max-width: 100%;
+  --flap-ms: 60ms;
+}
+.nx-flap span {
+  width: min(38px, 8cqi);
+  aspect-ratio: 2 / 3;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  color: #fff;
+  font: 700 min(28px, 6cqi)/1 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  background: linear-gradient(#2c2c2e 49%, #000 49% 51%, #1d1d1f 51%);
+  box-shadow: 0 3px 6px #000a;
+}
+.nx-flap span.go {
+  animation: nx-clack var(--flap-ms, 60ms);
+}
+@keyframes nx-clack {
+  50% { transform: scaleY(0.82); }
+}
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .nx-flap {
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
+}

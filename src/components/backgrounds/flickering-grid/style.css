@@ -1,0 +1,45 @@
+.vb-fgrid-stage {
+  position: relative;
+  width: 100%;
+  height: 300px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: #060607;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  justify-self: stretch;
+  touch-action: pan-y;
+}
+.vb-fgrid-stage .vb-bg-copy {
+  background: radial-gradient(ellipse 68% 68% at 50% 50%, rgba(6, 6, 8, 0.90) 0%, rgba(6, 6, 8, 0.62) 55%, transparent 100%);
+}
+.vb-fgrid-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.vb-fgrid-stage[data-mask="true"] .vb-fgrid-canvas {
+  -webkit-mask-image: radial-gradient(ellipse 84% 80% at 50% 50%, #000 34%, transparent 96%);
+  mask-image: radial-gradient(ellipse 84% 80% at 50% 50%, #000 34%, transparent 96%);
+}
+.vb-bg-copy {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 20px 30px;
+  border-radius: 18px;
+  display: grid;
+  gap: 6px;
+  pointer-events: none;
+}
+.vb-bg-copy strong { font-size: clamp(1.35rem, 4.5cqi, 2rem); font-weight: 700; letter-spacing: -0.03em; color: var(--ink); }
+.vb-bg-copy span { font: 400 12px/1.4 var(--font-mono); color: var(--muted); }
+
+/* Stage light polarity */
+.stage[data-stage-theme="light"] .vb-fgrid-stage { background: #ffffff; }
+.stage[data-stage-theme="light"] .vb-fgrid-stage .vb-bg-copy {
+  background: radial-gradient(ellipse 68% 68% at 50% 50%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.65) 55%, transparent 100%);
+}

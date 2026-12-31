@@ -1,18 +1,24 @@
 <p align="center">
   <a href="https://clashlex.github.io/VanillaBits/">
-    <img src="./assets/logo.svg" alt="VanillaBits — Buttoned Tactile Vanilla UI Components" width="520" />
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/logo-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/logo.svg" />
+      <img src="./assets/logo.svg" alt="VanillaBits logo" width="84" height="84" />
+    </picture>
   </a>
 </p>
 
+<h1 align="center">VanillaBits</h1>
+
 <p align="center">
   <strong>Buttoned tactile hardware craft for the open web.</strong><br />
-  32 zero-dependency UI components built with plain HTML, CSS, and native ES modules — no framework, no bundler, no build step.
+  33 zero-dependency UI components built with plain HTML, CSS, and native ES modules — no framework, no bundler, no build step.
 </p>
 
 <p align="center">
   <a href="https://clashlex.github.io/VanillaBits/"><img src="https://img.shields.io/badge/Live_Demo-Launch_Playground-f0522f?style=flat-square&logoColor=white" alt="Live Demo" /></a>
-  <img src="https://img.shields.io/badge/Components-32-1b1c1f?style=flat-square" alt="32 Components" />
-  <img src="https://img.shields.io/badge/Dependencies-0-1b1c1f?style=flat-square" alt="Zero Dependencies" />
+  <img src="https://img.shields.io/badge/Components-33-1b1c1f?style=flat-square" alt="33 Components" />
+  <img src="https://img.shields.io/badge/Dependencies-0-1b1c1f?style=flat-square" alt="0 Dependencies" />
   <img src="https://img.shields.io/badge/Modules-Native_ESM-1b1c1f?style=flat-square" alt="Native ESM" />
 </p>
 
@@ -20,6 +26,8 @@
   <a href="https://clashlex.github.io/VanillaBits/"><strong>Explore the Live Playground →</strong></a>
   &nbsp;·&nbsp;
   <a href="#component-catalog">Component Catalog</a>
+  &nbsp;·&nbsp;
+  <a href="#brand--design-system">Brand &amp; Design</a>
   &nbsp;·&nbsp;
   <a href="#local-development">Local Development</a>
   &nbsp;·&nbsp;
@@ -30,7 +38,7 @@
 
 ## Highlights
 
-- **Buttoned Tactile Craft** — Warm platinum/white machined chassis, deep graphite ink, vermilion specular bevels, and precision hardware controls. Toggle dark/light stage polarity and cycle `Dots`, `Grid`, or `Solid` stage surfaces on any component.
+- **Buttoned Tactile Craft** — Warm platinum and white machined surfaces, deep graphite ink, vermilion specular bevels, and precision hardware controls. Toggle dark/light stage polarity and cycle `Dots`, `Grid`, or `Solid` stage surfaces on any component.
 - **Zero-Build Native ESM** — Pure standards-based HTML, CSS, and ES modules with zero runtime dependencies and zero build pipeline. Every component's JS module and stylesheet is lazy-loaded on demand via `import.meta.url`.
 - **Procedural Web Audio Foley** — Synthesized keycap clicks, rotary detents, switch snaps, and tactile micro-tones generated on the fly with the Web Audio API, paired with a global hardware `Sound` switch and live status LED.
 - **Live Playground & Complete Copy-Pasteable Snippets** — Inspect every component at **Desktop**, **Tablet (`768px`)**, or **Mobile (`375px`)** stage widths, pop into fullscreen preview, tweak live interactive props, bookmark favorites, and copy standalone HTML/CSS/JS or a formatted **Copy for AI** bundle in one click.
@@ -48,12 +56,13 @@
 
 Every component has a permanent deep-link to its live interactive stage and copy-pasteable source on [GitHub Pages](https://clashlex.github.io/VanillaBits/):
 
-### Buttons & Controls (8)
+### Buttons & Controls (9)
 
 | Component | Description | Live Demo |
 | :--- | :--- | :--- |
 | **Cat-Ear Buttons** | Tactile cat-ear silhouettes with metallic rim glint and spring press physics | [`#cat-ear-buttons`](https://clashlex.github.io/VanillaBits/#cat-ear-buttons) |
-| **Elastic Slider** | Custom `<elastic-slider>` web component with rubber overscroll stretch | [`#elastic-slider`](https://clashlex.github.io/VanillaBits/#elastic-slider) |
+| **Dropdown Menu** | Tactile popover dropdown with keyboard navigation, searchable filtering, and ARIA semantics | [`#dropdown`](https://clashlex.github.io/VanillaBits/#dropdown) |
+| **Elastic Slider** | Custom `<elastic-slider>` web component with rubber overscroll stretch, tooltip readout, and click-to-jump | [`#elastic-slider`](https://clashlex.github.io/VanillaBits/#elastic-slider) |
 | **Hold to Confirm** | Long-press destructive action button with radial/wipe progress fill | [`#hold-to-confirm`](https://clashlex.github.io/VanillaBits/#hold-to-confirm) |
 | **Magnetic Button** | Pointer-attracted tactile button with damped return spring | [`#magnetic-button`](https://clashlex.github.io/VanillaBits/#magnetic-button) |
 | **Mechanical Keys** | 3D sculpted hardware keycap deck with press travel and audio foley | [`#mechanical-keys`](https://clashlex.github.io/VanillaBits/#mechanical-keys) |
@@ -84,7 +93,7 @@ Every component has a permanent deep-link to its live interactive stage and copy
 | **Flip-Dot Display** | Electromechanical canvas dot-matrix board supporting live drawing and waves | [`#flip-dot-display`](https://clashlex.github.io/VanillaBits/#flip-dot-display) |
 | **Glass Lens** | Real-time optical refraction magnifier lens tracking pointer movement | [`#glass-lens`](https://clashlex.github.io/VanillaBits/#glass-lens) |
 | **Infinite Marquee** | Seamless hardware-accelerated ticker loop with pause-on-hover control | [`#infinite-marquee`](https://clashlex.github.io/VanillaBits/#infinite-marquee) |
-| **Magnification Dock** | Spring-physics icon dock with smooth cosine proximity magnification | [`#magnification-dock`](https://clashlex.github.io/VanillaBits/#magnification-dock) |
+| **Magnification Dock** | Spring-physics icon dock with Hardware, Glass, and Obsidian surfaces and smooth cosine magnification | [`#magnification-dock`](https://clashlex.github.io/VanillaBits/#magnification-dock) |
 | **Split-Flap Board** | Mechanical airport departure board with staggered character flap cycling | [`#split-flap`](https://clashlex.github.io/VanillaBits/#split-flap) |
 | **Thermal Receipt** | Stepper-fed thermal receipt printer with serrated tear edge and barcode | [`#thermal-receipt`](https://clashlex.github.io/VanillaBits/#thermal-receipt) |
 
@@ -107,6 +116,14 @@ Every component has a permanent deep-link to its live interactive stage and copy
 
 ---
 
+## Brand & Design System
+
+- **Geometric Interlocking-V Mark** — Inspired by precision hardware craft and modern UI library marks, the VanillaBits symbol pairs two machined interlocking strokes (representing modular **Bits** forming a **V**) with a signature vermilion hardware detent dot (`#f0522f`) on a transparent `64×64` canvas.
+- **Adaptive Assets** — Light (`assets/logo.svg`), dark (`assets/logo-dark.svg`), and topbar/favicon (`assets/logo-mark.svg`) marks use pure geometric SVG primitives with zero embedded fonts or external URLs, scaling cleanly from `16px` favicons to hero lockups.
+- **Typography & Palette** — `Schibsted Grotesk` for UI headings, `IBM Plex Mono` for technical readouts, deep graphite `#1b1c1f`, crisp `#fafafa` light ink, and vermilion `#f0522f` tactile accents.
+
+---
+
 ## Project Structure
 
 Strictly relative `./` and `import.meta.url` paths ensure the app works identically at `/` and under subpaths like `/VanillaBits/`:
@@ -116,8 +133,9 @@ Strictly relative `./` and `import.meta.url` paths ensure the app works identica
 ├── index.html                  # Semantic app shell, topbar, sidebar, dialogs & toast
 ├── .nojekyll                   # Disables Jekyll processing on GitHub Pages
 ├── assets/
-│   ├── logo.svg                # Horizontal hardware faceplate lockup (light & dark safe)
-│   └── logo-mark.svg           # 64×64 tactile vermilion keycap mark & favicon
+│   ├── logo.svg                # Transparent 64×64 geometric mark (light background)
+│   ├── logo-dark.svg           # Transparent 64×64 geometric mark (dark background)
+│   └── logo-mark.svg           # Transparent 64×64 app topbar mark & favicon
 ├── styles/
 │   ├── tokens.css              # Buttoned light theme tokens, palette & typography
 │   └── shell.css               # Shell layout, recessed stage bezel, HUD rail & breakpoints
@@ -126,7 +144,7 @@ Strictly relative `./` and `import.meta.url` paths ensure the app works identica
 └── src/
     ├── main.js                 # Bootstraps custom elements, shell, HUD & command palette
     ├── core/
-    │   ├── registry.js         # Single source of truth for all 5 categories & 32 components
+    │   ├── registry.js         # Single source of truth for all 5 categories & 33 components
     │   ├── shell.js            # Lazy view mounting, toolbar, favorites, search & hash routing
     │   ├── hud.js              # Stage telemetry rail, topbar HUD & shortcuts dialog
     │   ├── command-palette.js  # ⌘K / Ctrl+K palette and [ / ] keyboard paging
@@ -161,11 +179,11 @@ Run the zero-dependency static + live headless Chrome CDP verification suite (re
 node scripts/verify.mjs
 ```
 
-The harness validates module syntax, asset integrity, brand/README completeness, subpath (`/VanillaBits/`) routing, all 32 component mounts with zero console/404 errors, mobile viewports (`320px`, `375px`, `412px`), desktop/mobile mode switching, and interactive UI flows.
+The harness validates module syntax, asset integrity, brand/README completeness, subpath (`/VanillaBits/`) routing, all 33 component mounts with zero console/404 errors, mobile viewports (`320px`, `375px`, `412px`), desktop/mobile mode switching, and interactive UI flows.
 
 ---
 
-## GitHub Pages Deployment
+## GitHub Pages Hosting
 
 VanillaBits is deployed directly from the repository with zero build steps:
 

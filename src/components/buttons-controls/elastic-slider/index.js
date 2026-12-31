@@ -4,14 +4,14 @@ export const meta = {
   id: 'elastic-slider',
   label: 'Elastic Slider',
   category: 'buttons-controls',
-  keywords: 'elastic slider spring rubber stretch range',
+  keywords: 'elastic slider spring rubber stretch range fader tooltip stepped',
   filename: 'elastic-slider.html',
 };
 
 export const template = `
   <div class="doc-header">
     <h1>Elastic Slider</h1>
-    <p>A slider that grows in thickness under your cursor and stretches like rubber when pulled past either end, then springs back with configurable bounce. Powers every numeric control on this site.</p>
+    <p>A tactile hardware-inspired slider that expands under your cursor, stretches like rubber past either end with damped spring bounce, and supports tooltip readouts, relative drag, bidirectional fills, and sculpted thumb knobs. Powers every numeric control on this site.</p>
   </div>
   <div class="docs-toolbar" data-toolbar></div>
 
@@ -20,23 +20,28 @@ export const template = `
       <div class="stage">
         <div class="es-player">
           <div class="es-player-top">
-            <div class="es-track-meta">
-              <strong>Open Skies</strong>
-              <span>Cirrus · Ambient Mix</span>
+            <div class="es-track-head">
+              <span class="es-led" aria-hidden="true"></span>
+              <div class="es-track-meta">
+                <strong>Open Skies</strong>
+                <span>Cirrus · Ambient Mix</span>
+              </div>
             </div>
-            <span class="es-time" id="es-time">1:29 / 3:36</span>
+            <span class="es-time" id="es-time">1:31 / 3:36</span>
           </div>
           <elastic-slider
             id="demo-elastic"
+            label="Output Level"
+            unit="%"
             min="0"
             max="100"
             value="42"
             step="1"
+            stepped="false"
             thickness="6"
             active-thickness="12"
             max-stretch="50"
             bounce="0.5"
-            rest-opacity="0.7"
             icons="volume"
             value-position="top"
             grow-on-hover
@@ -44,7 +49,8 @@ export const template = `
           ></elastic-slider>
         </div>
         <div class="stage-foot">
-          <span>Hover to expand track, drag past 0 or 100 to stretch, release to spring back.</span>
+          <span>Drag past 0 or 100 to stretch &amp; spring back · Double-click to reset.</span>
+          <span class="stage-badge">Mode: <strong id="es-mode-badge">Continuous</strong></span>
         </div>
       </div>
     </div>
@@ -64,6 +70,18 @@ export const template = `
           <elastic-slider id="es-step" label="Step Size" min="1" max="20" step="1" value="10"></elastic-slider>
         </div>
         <div class="ctrl-row">
+          <div class="seg-ctrl">
+            <span class="ctrl-label">Value Position</span>
+            <div class="pill-set" id="es-valpos">
+              <button type="button" class="pill-opt active" data-pos="top">Top</button>
+              <button type="button" class="pill-opt" data-pos="tooltip">Tooltip</button>
+              <button type="button" class="pill-opt" data-pos="bottom">Bottom</button>
+              <button type="button" class="pill-opt" data-pos="none">None</button>
+            </div>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <label class="switch-ctrl"><input type="checkbox" id="es-jump" checked><span class="switch-track"></span><span>Jump to Click</span></label>
           <label class="switch-ctrl"><input type="checkbox" id="es-stepped"><span class="switch-track"></span><span>Stepped</span></label>
           <label class="switch-ctrl"><input type="checkbox" id="es-ticks"><span class="switch-track"></span><span>Ticks</span></label>
           <label class="switch-ctrl"><input type="checkbox" id="es-thumb"><span class="switch-track"></span><span>Thumb</span></label>
@@ -79,12 +97,15 @@ export const template = `
         <table class="props-table">
           <thead><tr><th>Property</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
           <tbody>
-            <tr><td class="prop-name">thickness</td><td class="prop-type">number</td><td class="prop-def">6</td><td>Track height in px while idle.</td></tr>
-            <tr><td class="prop-name">active-thickness</td><td class="prop-type">number</td><td class="prop-def">12</td><td>Track height in px while hovered, focused, or dragged.</td></tr>
-            <tr><td class="prop-name">max-stretch</td><td class="prop-type">number</td><td class="prop-def">50</td><td>Maximum elastic rubber-band overhang in px when pulled past either end.</td></tr>
-            <tr><td class="prop-name">bounce</td><td class="prop-type">number</td><td class="prop-def">0.5</td><td>Spring bounciness (0 to 0.9) when the stretched track snaps back.</td></tr>
-            <tr><td class="prop-name">fill-from</td><td class="prop-type">number</td><td class="prop-def">min</td><td>Origin value for the fill bar. Set to midpoint for a centered two-way fill.</td></tr>
-            <tr><td class="prop-name">ticks / thumb / wheel</td><td class="prop-type">boolean</td><td class="prop-def">false</td><td>Optional step tick marks, round handle, and mouse-wheel scrubbing.</td></tr>
+            <tr><td class="prop-name">min / max / value</td><td class="prop-type">number</td><td class="prop-def">0 / 100 / 50</td><td>Numeric range bounds and current value (also exposed via the <code>.value</code> property).</td></tr>
+            <tr><td class="prop-name">value-position</td><td class="prop-type">'top' | 'tooltip' | 'bottom' | 'none'</td><td class="prop-def">'top'</td><td>Places the tabular readout above, below, in a floating drag tooltip, or hides it.</td></tr>
+            <tr><td class="prop-name">jump-to-click</td><td class="prop-type">boolean</td><td class="prop-def">true</td><td>Set to <code>"false"</code> to scrub relatively from the current value instead of jumping on pointer down.</td></tr>
+            <tr><td class="prop-name">stepped / step</td><td class="prop-type">boolean / number</td><td class="prop-def">auto / 1</td><td>Use <code>stepped="false"</code> for continuous 0.1 scrubbing, or <code>stepped</code> + <code>step</code> for coarse snapping.</td></tr>
+            <tr><td class="prop-name">thickness / active-thickness</td><td class="prop-type">number</td><td class="prop-def">6 / 12</td><td>Idle and active track height in px inside a fixed-height hit target (zero layout shift).</td></tr>
+            <tr><td class="prop-name">max-stretch / bounce</td><td class="prop-type">number</td><td class="prop-def">24 / 0.5</td><td>Elastic rubber-band overhang in px and spring bounciness (0 to 0.92) on release.</td></tr>
+            <tr><td class="prop-name">fill-from</td><td class="prop-type">number</td><td class="prop-def">min</td><td>Origin value for the fill bar. Midpoint values add a subtle zero-detent hairline mark.</td></tr>
+            <tr><td class="prop-name">ticks / thumb / wheel</td><td class="prop-type">boolean</td><td class="prop-def">false</td><td>Optional adaptive tick marks, sculpted hardware thumb knob, and mouse-wheel scrubbing.</td></tr>
+            <tr><td class="prop-name">grow-on-hover / icons / rest-opacity</td><td class="prop-type">boolean / 'volume' / number</td><td class="prop-def">true / '' / 1</td><td>Hover track growth, elastic-displaced volume icons, and optional idle dimming.</td></tr>
           </tbody>
         </table>
       </div>
@@ -102,6 +123,7 @@ export const template = `
 export async function init(root, ctx) {
   const demoEs = root.querySelector('#demo-elastic');
   const esTime = root.querySelector('#es-time');
+  const esModeBadge = root.querySelector('#es-mode-badge');
   const esCode = root.querySelector('#code-elastic');
   const esStretch = root.querySelector('#es-stretch');
   const esBounce = root.querySelector('#es-bounce');
@@ -109,12 +131,16 @@ export async function init(root, ctx) {
   const esAThick = root.querySelector('#es-athick');
   const esFillFrom = root.querySelector('#es-fillfrom');
   const esStep = root.querySelector('#es-step');
+  const esJump = root.querySelector('#es-jump');
   const esStepped = root.querySelector('#es-stepped');
   const esTicks = root.querySelector('#es-ticks');
   const esThumb = root.querySelector('#es-thumb');
   const esGrow = root.querySelector('#es-grow');
   const esWheel = root.querySelector('#es-wheel');
+  const valPosBtns = [...root.querySelectorAll('#es-valpos .pill-opt')];
   const resetBtn = root.querySelector('[data-reset="elastic-slider"]');
+
+  let valuePos = 'top';
 
   const [standaloneCss, esSource] = await Promise.all([
     ctx.loadStandaloneCss(import.meta.url),
@@ -124,7 +150,7 @@ export async function init(root, ctx) {
   function formatTime(val) {
     const total = 216;
     const cur = Math.round((val / 100) * total);
-    const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     return `${fmt(cur)} / ${fmt(total)}`;
   }
 
@@ -138,26 +164,67 @@ export async function init(root, ctx) {
     demoEs.setAttribute('thickness', String(esThick.value));
     demoEs.setAttribute('active-thickness', String(esAThick.value));
     demoEs.setAttribute('fill-from', String(esFillFrom.value));
-    demoEs.setAttribute('step', String(esStepped.checked ? esStep.value : 1));
-    demoEs.toggleAttribute('stepped', esStepped.checked);
+    demoEs.setAttribute('value-position', valuePos);
+    demoEs.setAttribute('jump-to-click', String(esJump.checked));
+
+    if (esStepped.checked) {
+      demoEs.setAttribute('step', String(esStep.value));
+      demoEs.setAttribute('stepped', 'true');
+      esModeBadge.textContent = `Stepped (${esStep.value})`;
+    } else {
+      demoEs.setAttribute('step', '1');
+      demoEs.setAttribute('stepped', 'false');
+      esModeBadge.textContent = esJump.checked ? 'Continuous' : 'Relative Drag';
+    }
+
     demoEs.setAttribute('ticks', String(esTicks.checked));
     demoEs.setAttribute('thumb', String(esThumb.checked));
     demoEs.setAttribute('grow-on-hover', String(esGrow.checked));
     demoEs.setAttribute('wheel', String(esWheel.checked));
 
-    const dirty = esStretch.value !== 50 || esBounce.value !== 0.5 || esThick.value !== 6 || esAThick.value !== 12 ||
-      esFillFrom.value !== 0 || esStepped.checked || esTicks.checked || esThumb.checked || !esGrow.checked || esWheel.checked;
+    updateTimeLabel();
+
+    const dirty =
+      esStretch.value !== 50 ||
+      esBounce.value !== 0.5 ||
+      esThick.value !== 6 ||
+      esAThick.value !== 12 ||
+      esFillFrom.value !== 0 ||
+      esStep.value !== 10 ||
+      valuePos !== 'top' ||
+      !esJump.checked ||
+      esStepped.checked ||
+      esTicks.checked ||
+      esThumb.checked ||
+      !esGrow.checked ||
+      esWheel.checked;
     ctx.setReset(dirty);
+
+    const stepLines = esStepped.checked
+      ? `\n    stepped="true"\n    step="${esStep.value}"`
+      : `\n    stepped="false"`;
+    const optLines = [
+      !esJump.checked ? `\n    jump-to-click="false"` : '',
+      esTicks.checked ? `\n    ticks="true"` : '',
+      esThumb.checked ? `\n    thumb="true"` : '',
+      !esGrow.checked ? `\n    grow-on-hover="false"` : '',
+      esWheel.checked ? `\n    wheel="true"` : '',
+    ].join('');
 
     const raw = `<div class="es-player">
   <div class="es-player-top">
-    <div class="es-track-meta">
-      <strong>Open Skies</strong>
-      <span>Cirrus · Ambient Mix</span>
+    <div class="es-track-head">
+      <span class="es-led" aria-hidden="true"></span>
+      <div class="es-track-meta">
+        <strong>Open Skies</strong>
+        <span>Cirrus · Ambient Mix</span>
+      </div>
     </div>
     <span class="es-time">${formatTime(demoEs.value)}</span>
   </div>
   <elastic-slider
+    label="Output Level"
+    unit="%"
     min="0"
     max="100"
     value="${demoEs.value}"
@@ -165,10 +232,9 @@ export async function init(root, ctx) {
     active-thickness="${esAThick.value}"
     max-stretch="${esStretch.value}"
     bounce="${esBounce.value}"
-    rest-opacity="0.7"
-    fill-from="${esFillFrom.value}"${esStepped.checked ? `\n    stepped\n    step="${esStep.value}"` : ''}${esTicks.checked ? '\n    ticks="true"' : ''}${esThumb.checked ? '\n    thumb="true"' : ''}${!esGrow.checked ? '\n    grow-on-hover="false"' : ''}${esWheel.checked ? '\n    wheel="true"' : ''}
+    fill-from="${esFillFrom.value}"
+    value-position="${valuePos}"${stepLines}${optLines}
     icons="volume"
-    value-position="top"
   ></elastic-slider>
 </div>
 
@@ -178,9 +244,16 @@ export async function init(root, ctx) {
   --surface: #141518;
   --muted: #a1a1aa;
   --dim: #71717a;
+  --hot: #f0522f;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 .es-player { color: #fafafa; font-family: "Schibsted Grotesk", system-ui, -apple-system, sans-serif; }
+.es-player elastic-slider {
+  --es-color: #ffffff;
+  --es-label: #a1a1aa;
+  --es-tooltip-bg: #f5f6f8;
+  --es-tooltip-fg: #141518;
+}
 ${standaloneCss}
 </style>
 
@@ -192,7 +265,7 @@ const timeEl = document.querySelector('.es-player .es-time');
 slider.addEventListener('input', () => {
   const total = 216;
   const cur = Math.round((slider.value / 100) * total);
-  const fmt = s => \`\${Math.floor(s / 60)}:\${String(s % 60).padStart(2, '0')}\`;
+  const fmt = (s) => \`\${Math.floor(s / 60)}:\${String(s % 60).padStart(2, '0')}\`;
   timeEl.textContent = \`\${fmt(cur)} / \${fmt(total)}\`;
 });
 <\/script>`;
@@ -201,8 +274,19 @@ slider.addEventListener('input', () => {
 
   demoEs.addEventListener('input', updateTimeLabel);
   demoEs.addEventListener('change', updateElastic);
-  [esStretch, esBounce, esThick, esAThick, esFillFrom, esStep].forEach(s => s.addEventListener('input', updateElastic));
-  [esStepped, esTicks, esThumb, esGrow, esWheel].forEach(c => c.addEventListener('change', updateElastic));
+  [esStretch, esBounce, esThick, esAThick, esFillFrom, esStep].forEach((s) =>
+    s.addEventListener('input', updateElastic)
+  );
+  [esJump, esStepped, esTicks, esThumb, esGrow, esWheel].forEach((c) =>
+    c.addEventListener('change', updateElastic)
+  );
+  valPosBtns.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      valPosBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      valuePos = btn.dataset.pos;
+      updateElastic();
+    })
+  );
   resetBtn.addEventListener('click', () => {
     esStretch.value = 50;
     esBounce.value = 0.5;
@@ -210,13 +294,18 @@ slider.addEventListener('input', () => {
     esAThick.value = 12;
     esFillFrom.value = 0;
     esStep.value = 10;
+    valuePos = 'top';
+    valPosBtns.forEach((b) => b.classList.toggle('active', b.dataset.pos === 'top'));
+    esJump.checked = true;
     esStepped.checked = false;
     esTicks.checked = false;
     esThumb.checked = false;
     esGrow.checked = true;
     esWheel.checked = false;
+    demoEs.value = 42;
     updateElastic();
   });
+
   updateTimeLabel();
   updateElastic();
 

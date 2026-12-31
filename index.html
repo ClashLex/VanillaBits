@@ -19,13 +19,13 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
     <a href="#vu-meter" class="brand" aria-label="VanillaBits"><img src="./assets/logo-mark.svg" alt="" class="brand-logo" width="26" height="26"><span class="brand-name">VanillaBits</span></a>
-    <span class="top-meta" id="vb-top-hud">IDX 18/32 · 0 DEPS · AUDIO ON</span>
+    <span class="top-meta" id="vb-top-hud">IDX 19/33 · 0 DEPS · AUDIO ON</span>
   </div>
 
   <div class="top-right">
     <div class="search-wrap">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input type="search" id="search-input" class="search-input" placeholder="Search components" aria-label="Search components">
+      <input type="search" id="search-input" class="search-input" placeholder="Search..." aria-label="Search components">
       <span class="search-kbd" title="Press / to filter">/</span>
     </div>
     <button id="cmd-open-btn" class="hud-key-btn" type="button" aria-label="Open command palette (Command K)" title="Command Palette (⌘K)">
@@ -36,6 +36,7 @@
     </button>
     <button id="vb-sound" class="btn-switch" role="switch" aria-checked="true" type="button" aria-label="Toggle synthesized sound effects">
       <span class="hud-led" id="vb-sound-led" data-state="on" aria-hidden="true"></span>
+      <svg class="btn-switch-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path class="ico-snd-on" d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path class="ico-snd-on" d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path class="ico-snd-off" d="m22 9-6 6"/><path class="ico-snd-off" d="m16 9 6 6"/></svg>
       <span class="btn-switch-word">Sound</span>
       <span class="btn-switch-track" aria-hidden="true"><span class="btn-switch-nub"></span></span>
     </button>
@@ -55,7 +56,7 @@
     </div>
     <div class="side-tabs" role="group" aria-label="Filter components">
       <div class="side-seg-track">
-        <button type="button" class="side-seg" id="side-tab-all" aria-pressed="true">All <span class="side-seg-count" id="side-all-count">32</span></button>
+        <button type="button" class="side-seg" id="side-tab-all" aria-pressed="true">All <span class="side-seg-count" id="side-all-count">33</span></button>
         <button type="button" class="side-seg" id="side-tab-saved" aria-pressed="false">Saved <span class="side-seg-count" id="side-saved-count">0</span></button>
       </div>
     </div>
@@ -63,7 +64,7 @@
       <div class="nav-empty" id="nav-empty" hidden>No matching components.</div>
     </nav>
     <div class="side-foot">
-      <span id="side-foot-status">0 deps · 32 components</span>
+      <span id="side-foot-status">0 deps · 33 components</span>
       <span class="side-kbd">↑↓</span>
     </div>
   </aside>
@@ -93,7 +94,7 @@
   <div class="cmd-list" id="cmd-list" role="listbox"></div>
   <div class="cmd-foot">
     <span class="cmd-keys"><kbd>↑↓</kbd> Navigate <kbd>↵</kbd> Select <kbd>Esc</kbd> Close</span>
-    <span>32 components</span>
+    <span>33 components</span>
   </div>
 </dialog>
 

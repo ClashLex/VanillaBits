@@ -18,7 +18,7 @@ const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
 const CHROME_BIN = '/usr/bin/google-chrome';
 const SUBPATH_PREFIX = '/VanillaBits';
-const EXPECTED_COMPONENT_COUNT = 32;
+const EXPECTED_COMPONENT_COUNT = 33;
 const ELEMENT_JS_COMPONENTS = new Set(['elastic-slider', 'radial-launcher']);
 
 const MIME_TYPES = {
@@ -226,7 +226,7 @@ function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function validateSvgFile(filePath) {
+function validateSvgFile(filePath, { requireSquare64 = false, forbidText = false } = {}) {
   const issues = [];
   if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
     return ['file missing'];
@@ -245,17 +245,21 @@ function validateSvgFile(filePath) {
   // Strip XML comments and xmlns namespace declarations before checking external http(s):// refs
   const withoutComments = trimmed.replace(/<!--[\s\S]*?-->/g, '');
   const withoutXmlns = withoutComments.replace(/\bxmlns(?::[a-zA-Z0-9_-]+)?\s*=\s*(?:"[^"]*"|'[^']*')/gi, '');
-  const extRefPatterns = [
-    /\b(?:xlink:)?href\s*=\s*["']\s*https?:\/\//i,
-    /\bsrc\s*=\s*["']\s*https?:\/\//i,
-    /url\(\s*['"]?\s*https?:\/\//i,
-    /@import\b[^;]*https?:\/\//i,
-  ];
-  for (const re of extRefPatterns) {
-    if (re.test(withoutXmlns)) {
-      issues.push(`contains external http(s):// reference (${re.source})`);
-      break;
+  if (/https?:\/\//i.test(withoutXmlns)) {
+    issues.push('contains external http(s):// URL');
+  }
+
+  if (requireSquare64) {
+    const svgOpenMatch = withoutComments.match(/<svg\b[^>]*>/i);
+    const vbMatch = svgOpenMatch?.[0].match(/\bviewBox\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    const vbVal = (vbMatch?.[1] ?? vbMatch?.[2] ?? '').trim().replace(/\s+/g, ' ');
+    if (vbVal !== '0 0 64 64') {
+      issues.push(`viewBox="${vbVal || '(missing)'}", expected square "0 0 64 64"`);
     }
+  }
+
+  if (forbidText && /<text\b/i.test(withoutComments)) {
+    issues.push('contains forbidden <text> element');
   }
 
   // Basic well-formed XML tag balance check (no external dependencies)
@@ -308,6 +312,10 @@ const MOBILE_VIEWPORTS = [
 ];
 
 const MOBILE_OVERFLOW_COMPONENTS = [
+  'dropdown',
+  'elastic-slider',
+  'magnification-dock',
+  'meteors',
   'vu-meter',
   'rotary-knob',
   'toggle-bank',
@@ -347,11 +355,12 @@ async function runStaticChecks() {
     registryMod = await import(pathToFileURL(registryPath).href);
     REGISTRY = Array.isArray(registryMod.REGISTRY) ? registryMod.REGISTRY : [];
     ORDER = Array.isArray(registryMod.ORDER) ? registryMod.ORDER : REGISTRY.map((r) => r.id);
+    const hasDropdown = REGISTRY.some((r) => r.id === 'dropdown' && r.category === 'buttons-controls');
     assertCheck(
-      REGISTRY.length === EXPECTED_COMPONENT_COUNT,
+      REGISTRY.length === EXPECTED_COMPONENT_COUNT && hasDropdown,
       'static:registry-count',
-      `Expected ${EXPECTED_COMPONENT_COUNT} REGISTRY entries, got ${REGISTRY.length}`,
-      `${REGISTRY.length} components in REGISTRY`
+      `Expected ${EXPECTED_COMPONENT_COUNT} REGISTRY entries including buttons-controls/dropdown, got ${REGISTRY.length} (hasDropdown=${hasDropdown})`,
+      `${REGISTRY.length} components in REGISTRY (including buttons-controls/dropdown)`
     );
   } catch (err) {
     recordFail('static:registry-import', `Failed to import src/core/registry.js: ${err.message}`);
@@ -631,7 +640,7 @@ async function runStaticChecks() {
       contractErrors.length === 0,
       'static:component-contracts',
       contractErrors.join(' | '),
-      `all ${REGISTRY.length} components export valid meta/template/init (.props-table on all 32; .customize-card on 31, inline #isl-presets on dynamic-island)`
+      `all ${REGISTRY.length} components export valid meta/template/init (.props-table on all ${REGISTRY.length}; .customize-card on ${REGISTRY.length - 1}, inline #isl-presets on dynamic-island)`
     );
     assertCheck(
       duplicateIds.length === 0,
@@ -641,14 +650,15 @@ async function runStaticChecks() {
     );
   }
 
-  // 8. Brand Logo SVGs static check
+  // 8. Brand Logo SVGs static check (true square 64x64 icon marks, NOT banners)
   const svgTargets = [
     path.join(REPO_ROOT, 'assets', 'logo.svg'),
+    path.join(REPO_ROOT, 'assets', 'logo-dark.svg'),
     path.join(REPO_ROOT, 'assets', 'logo-mark.svg'),
   ];
   const svgErrors = [];
   for (const svgPath of svgTargets) {
-    const errs = validateSvgFile(svgPath);
+    const errs = validateSvgFile(svgPath, { requireSquare64: true, forbidText: true });
     if (errs.length > 0) {
       svgErrors.push(`${rel(svgPath)}: ${errs.join('; ')}`);
     }
@@ -657,26 +667,31 @@ async function runStaticChecks() {
     svgErrors.length === 0,
     'static:brand-svgs',
     svgErrors.join(' | '),
-    'assets/logo.svg and assets/logo-mark.svg are valid self-contained SVGs with no external http(s):// refs'
+    'assets/logo.svg, assets/logo-dark.svg, and assets/logo-mark.svg are valid square 64x64 SVGs with 0 <text> tags and 0 external http(s):// refs'
   );
 
-  // 9. README.md logo, live demo URL, and all 32 component deep-links
+  // 9. README.md <picture> light/dark logo, live demo URL, and all 33 component deep-links
   const readmePath = path.join(REPO_ROOT, 'README.md');
   const readmeErrors = [];
   if (!fs.existsSync(readmePath) || !fs.statSync(readmePath).isFile()) {
     readmeErrors.push('README.md missing');
   } else {
     const readme = fs.readFileSync(readmePath, 'utf8');
-    if (!/(?:\.\/)?assets\/logo\.svg\b/.test(readme)) {
-      readmeErrors.push('missing reference to ./assets/logo.svg (or assets/logo.svg)');
+    const pictureBlocks = readme.match(/<picture\b[\s\S]*?<\/picture>/gi) || [];
+    const hasLogoPicture = pictureBlocks.some(
+      (blk) => /(?:\.\/)?assets\/logo-dark\.svg\b/.test(blk) && /(?:\.\/)?assets\/logo\.svg\b/.test(blk)
+    );
+    if (!hasLogoPicture) {
+      readmeErrors.push('missing <picture> block referencing both assets/logo-dark.svg and assets/logo.svg');
     }
     if (!readme.includes('https://clashlex.github.io/VanillaBits/')) {
       readmeErrors.push('missing reference to https://clashlex.github.io/VanillaBits/');
     }
     const missingDeepLinks = [];
-    for (const entry of REGISTRY) {
-      const re = new RegExp(`https://clashlex\\.github\\.io/VanillaBits/#${escapeRegex(entry.id)}(?![a-z0-9_-])`, 'i');
-      if (!re.test(readme)) missingDeepLinks.push(entry.id);
+    const requiredIds = new Set([...REGISTRY.map((e) => e.id), 'dropdown']);
+    for (const id of requiredIds) {
+      const re = new RegExp(`https://clashlex\\.github\\.io/VanillaBits/#${escapeRegex(id)}(?![a-z0-9_-])`, 'i');
+      if (!re.test(readme)) missingDeepLinks.push(id);
     }
     if (missingDeepLinks.length > 0) {
       readmeErrors.push(`missing deep-links for ${missingDeepLinks.length} component(s): ${missingDeepLinks.join(', ')}`);
@@ -686,7 +701,7 @@ async function runStaticChecks() {
     readmeErrors.length === 0,
     'static:readme',
     readmeErrors.join(' | '),
-    `README.md references logo.svg, live URL, and all ${REGISTRY.length} component deep-links`
+    `README.md has <picture> (logo-dark.svg + logo.svg), live URL, and all ${REGISTRY.length} component deep-links (including #dropdown)`
   );
 
   // 10. index.html references relative ./assets/logo-mark.svg
@@ -959,9 +974,38 @@ async function setViewport(cdp, width, height, { mobile = false, deviceScaleFact
     deviceScaleFactor,
     mobile,
   });
+  await cdp.send('Emulation.setTouchEmulationEnabled', {
+    enabled: Boolean(mobile),
+    maxTouchPoints: mobile ? 5 : 1,
+  });
   await cdp.evalJson(
     `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, ${waitMs}))))`
   );
+}
+
+async function dispatchKey(cdp, { key, code, keyCode, text }) {
+  const down = {
+    type: 'keyDown',
+    key,
+    code,
+    windowsVirtualKeyCode: keyCode,
+    nativeVirtualKeyCode: keyCode,
+  };
+  if (text) down.text = text;
+  await cdp.send('Input.dispatchKeyEvent', down);
+  await cdp.send('Input.dispatchKeyEvent', {
+    type: 'keyUp',
+    key,
+    code,
+    windowsVirtualKeyCode: keyCode,
+    nativeVirtualKeyCode: keyCode,
+  });
+}
+
+async function dispatchMouseClick(cdp, x, y) {
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none' });
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
 }
 
 async function runBrowserChecks(REGISTRY, ORDER) {
@@ -1204,7 +1248,7 @@ async function runBrowserChecks(REGISTRY, ORDER) {
       `${beforeHud.id} -> ${afterHud.id}; #vb-top-hud updated to "${afterHud.hud.trim()}"`
     );
 
-    // 4. Visit ALL 32 components
+    // 4. Visit ALL 33 components
     const allViewFailures = [];
     for (const entry of REGISTRY) {
       currentPhase = `component:${entry.id}`;
@@ -1266,7 +1310,7 @@ async function runBrowserChecks(REGISTRY, ORDER) {
 
     assertCheck(
       allViewFailures.length === 0,
-      'live:all-32-components',
+      'live:all-33-components',
       allViewFailures.join(' || '),
       `visited all ${REGISTRY.length} components: complete code snippets, 0 stubs, 0 errors`
     );
@@ -1407,7 +1451,579 @@ async function runBrowserChecks(REGISTRY, ORDER) {
       );
     }
 
-    // 7. Mobile Responsiveness CDP checks (320x640, 375x812, 412x915)
+    // 6c. Revamped <elastic-slider> CDP checks
+    currentPhase = 'elastic-slider-revamp';
+    {
+      const esErrStart = errorEvents.length;
+      const esIssues = [];
+      await cdp.evalJson(`document.querySelector('.nav-item[data-view="elastic-slider"]')?.click()`);
+      await cdp.waitFor(
+        `(() => {
+          const v = document.querySelector('#view-elastic-slider.active');
+          const c = v?.querySelector('[data-panel="code"] pre code') || v?.querySelector('pre code');
+          return Boolean(v && c && c.dataset.raw && c.dataset.raw.length > 0);
+        })()`,
+        10000
+      );
+      await sleep(80);
+
+      // Observed attributes check
+      const obsAttrs = await cdp.evalJson(`(() => {
+        const Cls = customElements.get('elastic-slider');
+        return Cls && Array.isArray(Cls.observedAttributes) ? Cls.observedAttributes : [];
+      })()`);
+      if (!obsAttrs.includes('value-position')) {
+        esIssues.push(`observedAttributes missing "value-position" (got [${obsAttrs.join(', ')}])`);
+      }
+      if (!obsAttrs.includes('jump-to-click')) {
+        esIssues.push(`observedAttributes missing "jump-to-click" (got [${obsAttrs.join(', ')}])`);
+      }
+
+      // value-position="tooltip" and value-position="bottom"
+      const vpCheck = await cdp.evalJson(`(async () => {
+        const view = document.querySelector('#view-elastic-slider');
+        const slider = view?.querySelector('.stage elastic-slider');
+        if (!slider) return { ok: false, reason: 'missing stage elastic-slider' };
+        const orig = slider.getAttribute('value-position');
+        const setMode = (mode) => {
+          const pill = [...view.querySelectorAll('.customize-card .pill-opt')]
+            .find((p) => (p.dataset.val || p.textContent || '').trim().toLowerCase() === mode);
+          if (pill) pill.click();
+          else slider.setAttribute('value-position', mode);
+        };
+        setMode('tooltip');
+        await new Promise((r) => requestAnimationFrame(r));
+        const tooltipAttr = slider.getAttribute('value-position');
+        const tooltipRect = slider.getBoundingClientRect();
+
+        setMode('bottom');
+        await new Promise((r) => requestAnimationFrame(r));
+        const bottomAttr = slider.getAttribute('value-position');
+        const bottomRect = slider.getBoundingClientRect();
+
+        setMode(orig || 'top');
+        await new Promise((r) => requestAnimationFrame(r));
+        return {
+          ok: true,
+          tooltipAttr,
+          tooltipH: tooltipRect.height,
+          bottomAttr,
+          bottomH: bottomRect.height,
+        };
+      })()`);
+      if (!vpCheck.ok) {
+        esIssues.push(vpCheck.reason || 'value-position check failed');
+      } else {
+        if (vpCheck.tooltipAttr !== 'tooltip' || !(vpCheck.tooltipH > 0)) {
+          esIssues.push(`value-position="tooltip" failed (attr=${vpCheck.tooltipAttr}, h=${vpCheck.tooltipH})`);
+        }
+        if (vpCheck.bottomAttr !== 'bottom' || !(vpCheck.bottomH > 0)) {
+          esIssues.push(`value-position="bottom" failed (attr=${vpCheck.bottomAttr}, h=${vpCheck.bottomH})`);
+        }
+      }
+
+      // stepped="false" (smooth fractional) vs stepped + step="10" (snaps to multiples of 10)
+      const testSliderRect = await cdp.evalJson(`(async () => {
+        const stage = document.querySelector('#view-elastic-slider .stage');
+        if (!stage) return null;
+        document.getElementById('vb-test-es')?.remove();
+        const el = document.createElement('elastic-slider');
+        el.id = 'vb-test-es';
+        el.setAttribute('min', '0');
+        el.setAttribute('max', '100');
+        el.setAttribute('value', '50');
+        el.setAttribute('step', '10');
+        el.setAttribute('stepped', 'false');
+        el.style.cssText = 'width: 300px; max-width: 100%; display: block; margin-top: 12px;';
+        stage.appendChild(el);
+        el.scrollIntoView({ block: 'center' });
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const hit = el.shadowRoot?.querySelector('.hit') || el;
+        const r = hit.getBoundingClientRect();
+        return { left: r.left, top: r.top, width: r.width, height: r.height };
+      })()`);
+
+      if (!testSliderRect || !(testSliderRect.width > 50)) {
+        esIssues.push('failed to mount temporary elastic-slider for stepped/smooth verification');
+      } else {
+        const clickX = testSliderRect.left + testSliderRect.width * 0.337;
+        const clickY = testSliderRect.top + testSliderRect.height / 2;
+        await dispatchMouseClick(cdp, clickX, clickY);
+        await sleep(60);
+        const smoothVal = await cdp.evalJson(`Number(document.getElementById('vb-test-es')?.value)`);
+
+        await cdp.evalJson(`(() => {
+          const el = document.getElementById('vb-test-es');
+          if (!el) return;
+          el.setAttribute('stepped', '');
+          el.setAttribute('step', '10');
+          el.value = 50;
+        })()`);
+        await sleep(40);
+        await dispatchMouseClick(cdp, clickX, clickY);
+        await sleep(60);
+        const steppedVal = await cdp.evalJson(`(() => {
+          const el = document.getElementById('vb-test-es');
+          const v = Number(el?.value);
+          el?.remove();
+          return v;
+        })()`);
+
+        const smoothOk =
+          Number.isFinite(smoothVal) &&
+          smoothVal > 20 &&
+          smoothVal < 48 &&
+          Math.abs(smoothVal % 10) > 0.2;
+        const steppedOk =
+          Number.isFinite(steppedVal) &&
+          steppedVal >= 20 &&
+          steppedVal <= 40 &&
+          Math.abs(steppedVal % 10) < 0.001;
+        if (!smoothOk) {
+          esIssues.push(`stepped="false" did not produce smooth non-stepped value (got ${smoothVal} at 33.7%)`);
+        }
+        if (!steppedOk) {
+          esIssues.push(`stepped + step="10" did not snap to multiple of 10 (got ${steppedVal} at 33.7%)`);
+        }
+      }
+
+      // .es-player computed overflow must NOT be 'hidden', and customize sliders must NOT be dimmed at rest
+      const esStyleProbe = await cdp.evalJson(`(() => {
+        const view = document.querySelector('#view-elastic-slider');
+        const player = view?.querySelector('.es-player');
+        const pcs = player ? getComputedStyle(player) : null;
+        const sliders = [...(view?.querySelectorAll('.customize-card elastic-slider') || [])];
+        const dimmed = [];
+        for (const s of sliders) {
+          const row = s.shadowRoot?.querySelector('.row') || s;
+          const op = getComputedStyle(row).opacity;
+          if (op !== '1') dimmed.push({ id: s.id || '(no-id)', opacity: op });
+        }
+        return {
+          hasPlayer: Boolean(player),
+          overflow: pcs?.overflow || null,
+          overflowX: pcs?.overflowX || null,
+          overflowY: pcs?.overflowY || null,
+          sliderCount: sliders.length,
+          dimmed,
+        };
+      })()`);
+
+      if (!esStyleProbe.hasPlayer) {
+        esIssues.push('missing #view-elastic-slider .es-player');
+      } else if (
+        esStyleProbe.overflow === 'hidden' ||
+        esStyleProbe.overflowX === 'hidden' ||
+        esStyleProbe.overflowY === 'hidden'
+      ) {
+        esIssues.push(
+          `.es-player has overflow hidden (overflow=${esStyleProbe.overflow}, x=${esStyleProbe.overflowX}, y=${esStyleProbe.overflowY})`
+        );
+      }
+      if (esStyleProbe.sliderCount === 0) {
+        esIssues.push('no .customize-card elastic-slider found on elastic-slider view');
+      } else if (esStyleProbe.dimmed.length > 0) {
+        esIssues.push(`customize sliders dimmed at rest: ${JSON.stringify(esStyleProbe.dimmed)}`);
+      }
+
+      const esErrs = errorEvents.slice(esErrStart);
+      if (esErrs.length > 0) {
+        esIssues.push(esErrs.map((e) => `[${e.kind}] ${e.message}`).join('; '));
+      }
+
+      assertCheck(
+        esIssues.length === 0,
+        'live:elastic-slider-revamp',
+        esIssues.join(' | '),
+        `observedAttributes OK, value-position tooltip/bottom OK, smooth vs stepped=10 OK, .es-player overflow=${esStyleProbe.overflow}, ${esStyleProbe.sliderCount} customize sliders opacity=1`
+      );
+    }
+
+    // 6d. New dropdown component CDP checks
+    currentPhase = 'dropdown-component';
+    {
+      const ddErrStart = errorEvents.length;
+      const ddIssues = [];
+      const ddNavOk = await cdp.evalJson(`(() => {
+        const btn = document.querySelector('.nav-item[data-view="dropdown"]');
+        if (!btn) return false;
+        btn.scrollIntoView({ block: 'center' });
+        btn.click();
+        return true;
+      })()`);
+
+      if (!ddNavOk) {
+        ddIssues.push('missing sidebar .nav-item[data-view="dropdown"]');
+      } else {
+        await cdp.waitFor(
+          `(() => {
+            const v = document.querySelector('#view-dropdown.active');
+            const c = v?.querySelector('[data-panel="code"] pre code') || v?.querySelector('pre code');
+            return Boolean(v && c && c.dataset.raw && c.dataset.raw.length > 0);
+          })()`,
+          10000
+        );
+        await sleep(80);
+
+        // Open trigger
+        const openProbe = await cdp.evalJson(`(async () => {
+          const view = document.querySelector('#view-dropdown');
+          const trigger = view?.querySelector('.bt-dd-trigger');
+          const menu = view?.querySelector('.bt-dd-menu');
+          if (!trigger || !menu) return { ok: false, reason: 'missing .bt-dd-trigger or .bt-dd-menu' };
+          const beforeText = trigger.textContent.trim();
+          const beforeSelected = menu.querySelector('[role="option"][aria-selected="true"]')?.textContent?.trim() || '';
+          trigger.scrollIntoView({ block: 'center' });
+          trigger.click();
+          await new Promise((r) => setTimeout(r, 220));
+          const cs = getComputedStyle(menu);
+          const rect = menu.getBoundingClientRect();
+          return {
+            ok: true,
+            expanded: trigger.getAttribute('aria-expanded'),
+            display: cs.display,
+            visibility: cs.visibility,
+            opacity: parseFloat(cs.opacity),
+            height: rect.height,
+            beforeText,
+            beforeSelected,
+          };
+        })()`);
+
+        if (!openProbe.ok) {
+          ddIssues.push(openProbe.reason);
+        } else {
+          if (openProbe.expanded !== 'true') {
+            ddIssues.push(`trigger aria-expanded="${openProbe.expanded}" after click (expected "true")`);
+          }
+          if (
+            openProbe.display === 'none' ||
+            openProbe.visibility === 'hidden' ||
+            !(openProbe.opacity > 0.5) ||
+            !(openProbe.height > 80)
+          ) {
+            ddIssues.push(
+              `.bt-dd-menu not visibly open (display=${openProbe.display}, vis=${openProbe.visibility}, op=${openProbe.opacity}, h=${openProbe.height?.toFixed(1)})`
+            );
+          }
+
+          // Keyboard navigation: ArrowDown + Enter
+          await dispatchKey(cdp, { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 });
+          await sleep(60);
+          await dispatchKey(cdp, { key: 'Enter', code: 'Enter', keyCode: 13 });
+          await sleep(180);
+
+          const kbdProbe = await cdp.evalJson(`(() => {
+            const view = document.querySelector('#view-dropdown');
+            const trigger = view?.querySelector('.bt-dd-trigger');
+            const menu = view?.querySelector('.bt-dd-menu');
+            return {
+              expanded: trigger?.getAttribute('aria-expanded') ?? null,
+              afterText: trigger?.textContent?.trim() || '',
+              afterSelected: menu?.querySelector('[role="option"][aria-selected="true"]')?.textContent?.trim() || '',
+            };
+          })()`);
+
+          if (kbdProbe.expanded !== 'false') {
+            ddIssues.push(`after ArrowDown+Enter aria-expanded="${kbdProbe.expanded}" (expected "false")`);
+          }
+          const selectionChanged =
+            kbdProbe.afterText !== openProbe.beforeText ||
+            (openProbe.beforeSelected && kbdProbe.afterSelected && kbdProbe.afterSelected !== openProbe.beforeSelected);
+          if (!selectionChanged) {
+            ddIssues.push(
+              `ArrowDown+Enter did not update selection (before="${openProbe.beforeText}", after="${kbdProbe.afterText}")`
+            );
+          }
+
+          // Searchable filter input when enabled
+          const searchProbe = await cdp.evalJson(`(async () => {
+            const view = document.querySelector('#view-dropdown');
+            const card = view?.querySelector('.customize-card');
+            let searchCb = card?.querySelector('#dd-searchable, #dd-search');
+            if (!searchCb && card) {
+              for (const row of card.querySelectorAll('.ctrl-row, label')) {
+                if (/searchable/i.test(row.textContent || '')) {
+                  searchCb = row.querySelector('input[type="checkbox"]');
+                  if (searchCb) break;
+                }
+              }
+            }
+            if (!searchCb) return { ok: false, reason: 'missing Searchable checkbox in customize-card' };
+            if (!searchCb.checked) {
+              searchCb.click();
+              await new Promise((r) => setTimeout(r, 60));
+            }
+            const trigger = view.querySelector('.bt-dd-trigger');
+            if (trigger.getAttribute('aria-expanded') !== 'true') {
+              trigger.click();
+              await new Promise((r) => setTimeout(r, 220));
+            }
+            const menu = view.querySelector('.bt-dd-menu');
+            const input = menu?.querySelector('.bt-dd-search, input[type="search"], input[type="text"], input');
+            if (!input) return { ok: false, reason: 'missing .bt-dd-search input when Searchable enabled' };
+
+            const visibleOptions = () =>
+              [...menu.querySelectorAll('[role="option"]')].filter(
+                (el) => !el.hidden && getComputedStyle(el).display !== 'none'
+              );
+            const initialOpts = visibleOptions();
+            if (initialOpts.length < 2) {
+              return { ok: false, reason: 'fewer than 2 visible options before filtering' };
+            }
+
+            // Pick a clean token from option labels that narrows results
+            const texts = initialOpts.map((el) => (el.textContent || '').trim());
+            let query = '';
+            for (const t of texts) {
+              const tokens = t.split(/[^a-zA-Z0-9]+/).filter((w) => w.length >= 3);
+              for (const tok of tokens) {
+                const matches = texts.filter((x) => x.toLowerCase().includes(tok.toLowerCase())).length;
+                if (matches >= 1 && matches < texts.length) {
+                  query = tok;
+                  break;
+                }
+              }
+              if (query) break;
+            }
+            if (!query) query = texts[texts.length - 1].slice(0, 4);
+
+            input.focus();
+            input.value = query;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            await new Promise((r) => setTimeout(r, 80));
+            const filteredCount = visibleOptions().length;
+
+            // Reset filter
+            input.value = '';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            await new Promise((r) => setTimeout(r, 60));
+            return {
+              ok: true,
+              query,
+              initialCount: initialOpts.length,
+              filteredCount,
+            };
+          })()`);
+
+          if (!searchProbe.ok) {
+            ddIssues.push(searchProbe.reason);
+          } else if (!(searchProbe.filteredCount >= 1 && searchProbe.filteredCount < searchProbe.initialCount)) {
+            ddIssues.push(
+              `Searchable filter failed for query="${searchProbe.query}": ${searchProbe.initialCount} -> ${searchProbe.filteredCount}`
+            );
+          }
+
+          // Close via Escape cleanly
+          await dispatchKey(cdp, { key: 'Escape', code: 'Escape', keyCode: 27 });
+          await sleep(120);
+          const closedAfterEsc = await cdp.evalJson(
+            `document.querySelector('#view-dropdown .bt-dd-trigger')?.getAttribute('aria-expanded')`
+          );
+          if (closedAfterEsc !== 'false') {
+            ddIssues.push(`Escape did not close dropdown (aria-expanded="${closedAfterEsc}")`);
+          }
+        }
+
+        // Code tab verification (>500 chars, <style>, <script>, 0 stubs)
+        const ddRaw = await cdp.evalJson(`(() => {
+          const c = document.querySelector('#view-dropdown [data-panel="code"] pre code') || document.querySelector('#view-dropdown pre code');
+          return c?.dataset.raw || '';
+        })()`);
+        if (ddRaw.length <= 500) ddIssues.push(`code raw.length=${ddRaw.length} (expected >500)`);
+        if (!ddRaw.includes('<style>')) ddIssues.push('code missing <style>');
+        if (!ddRaw.includes('<script>')) ddIssues.push('code missing <script>');
+        for (const stub of STUB_PATTERNS) {
+          if (ddRaw.includes(stub)) ddIssues.push(`code contains stub "${stub}"`);
+        }
+      }
+
+      const ddErrs = errorEvents.slice(ddErrStart);
+      if (ddErrs.length > 0) {
+        ddIssues.push(ddErrs.map((e) => `[${e.kind}] ${e.message}`).join('; '));
+      }
+
+      assertCheck(
+        ddIssues.length === 0,
+        'live:dropdown-component',
+        ddIssues.join(' | '),
+        'trigger open, ArrowDown+Enter keyboard selection, Searchable live filtering, Escape close, standalone code >500 chars'
+      );
+    }
+
+    // 6e. Revamped magnification-dock CDP checks
+    currentPhase = 'magnification-dock-revamp';
+    {
+      const dockErrStart = errorEvents.length;
+      const dockIssues = [];
+      await cdp.evalJson(`document.querySelector('.nav-item[data-view="magnification-dock"]')?.click()`);
+      await cdp.waitFor(
+        `(() => {
+          const v = document.querySelector('#view-magnification-dock.active');
+          const c = v?.querySelector('[data-panel="code"] pre code') || v?.querySelector('pre code');
+          return Boolean(v && c && c.dataset.raw && c.dataset.raw.length > 0);
+        })()`,
+        10000
+      );
+      await sleep(100);
+
+      // Assert buttons render inside .vb-dock & Surface pill-set switches cleanly
+      const dockSetup = await cdp.evalJson(`(async () => {
+        const view = document.querySelector('#view-magnification-dock');
+        const dock = view?.querySelector('.vb-dock');
+        if (!dock) return { ok: false, reason: 'missing .vb-dock' };
+        const btns = [...dock.querySelectorAll('button')];
+        const validBtns = btns.filter((b) => {
+          const r = b.getBoundingClientRect();
+          return r.width > 16 && r.height > 16;
+        });
+        const pills = [...view.querySelectorAll('.customize-card .pill-set .pill-opt')];
+        const surfaces = ['glass', 'obsidian', 'hardware'];
+        const missingSurfaces = [];
+        for (const s of surfaces) {
+          const p = pills.find((el) => (el.dataset.val || el.textContent || '').trim().toLowerCase() === s);
+          if (!p) {
+            missingSurfaces.push(s);
+            continue;
+          }
+          p.click();
+          await new Promise((r) => requestAnimationFrame(r));
+          if (!p.classList.contains('active')) {
+            missingSurfaces.push(s + '(not-active)');
+          }
+        }
+        dock.scrollIntoView({ block: 'center' });
+        await new Promise((r) => requestAnimationFrame(r));
+        const midBtn = btns[Math.floor(btns.length / 2)];
+        const midRect = midBtn ? midBtn.getBoundingClientRect() : null;
+        return {
+          ok: true,
+          btnCount: btns.length,
+          validBtnCount: validBtns.length,
+          missingSurfaces,
+          midRect: midRect ? { x: midRect.left + midRect.width / 2, y: midRect.top + midRect.height / 2, w: midRect.width } : null,
+        };
+      })()`);
+
+      if (!dockSetup.ok) {
+        dockIssues.push(dockSetup.reason);
+      } else {
+        if (dockSetup.btnCount < 6 || dockSetup.validBtnCount !== dockSetup.btnCount) {
+          dockIssues.push(`dock buttons invalid: total=${dockSetup.btnCount}, valid=${dockSetup.validBtnCount}`);
+        }
+        if (dockSetup.missingSurfaces.length > 0) {
+          dockIssues.push(`Surface pills missing/inactive: ${dockSetup.missingSurfaces.join(', ')}`);
+        }
+
+        // Pointer move triggers magnification & 0 horizontal overflow at 1280x800
+        if (dockSetup.midRect) {
+          await cdp.evalJson(`window.__vbRafCount = 0`);
+          await cdp.send('Input.dispatchMouseEvent', {
+            type: 'mouseMoved',
+            x: dockSetup.midRect.x,
+            y: dockSetup.midRect.y,
+            button: 'none',
+          });
+          await sleep(240);
+          const mag1280 = await cdp.evalJson(`(() => {
+            const btns = [...document.querySelectorAll('#view-magnification-dock .vb-dock button')];
+            const mid = btns[Math.floor(btns.length / 2)];
+            const r = mid?.getBoundingClientRect();
+            return {
+              magW: r ? r.width : 0,
+              sw: document.documentElement.scrollWidth,
+              iw: window.innerWidth,
+              rafTicks: window.__vbRafCount || 0,
+            };
+          })()`);
+          if (!(mag1280.magW > dockSetup.midRect.w + 3)) {
+            dockIssues.push(
+              `pointer move did not magnify tile at 1280x800 (restW=${dockSetup.midRect.w.toFixed(1)}, magW=${mag1280.magW.toFixed(1)})`
+            );
+          }
+          if (mag1280.sw > mag1280.iw) {
+            dockIssues.push(`horizontal overflow at 1280x800: scrollWidth=${mag1280.sw} > innerWidth=${mag1280.iw}`);
+          }
+
+          // Keyboard focus navigation
+          await cdp.evalJson(`document.querySelector('#view-magnification-dock .vb-dock button')?.focus()`);
+          await dispatchKey(cdp, { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 });
+          await sleep(160);
+          await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5, button: 'none' });
+          await cdp.evalJson(`document.activeElement?.blur?.()`);
+        }
+
+        // Check magnification-dock at 375x812 (keyboard focus + 0 overflow)
+        await setViewport(cdp, 375, 812, { mobile: true, waitMs: 180 });
+        await cdp.evalJson(`(() => {
+          const b = document.querySelector('#view-magnification-dock .vb-dock button');
+          b?.scrollIntoView({ block: 'center' });
+          b?.focus();
+        })()`);
+        await dispatchKey(cdp, { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 });
+        await sleep(220);
+        const dock375 = await cdp.evalJson(`(() => ({
+          sw: document.documentElement.scrollWidth,
+          iw: window.innerWidth,
+        }))()`);
+        if (dock375.sw > dock375.iw) {
+          dockIssues.push(`horizontal overflow at 375x812: scrollWidth=${dock375.sw} > innerWidth=${dock375.iw}`);
+        }
+        await cdp.evalJson(`document.activeElement?.blur?.()`);
+        await setViewport(cdp, 1280, 800, { mobile: false, waitMs: 150 });
+
+        // Verify rAF idles to 0 after leaving magnification-dock
+        const reHoverRect = await cdp.evalJson(`(() => {
+          const b = document.querySelector('#view-magnification-dock .vb-dock button');
+          const r = b?.getBoundingClientRect();
+          return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+        })()`);
+        if (reHoverRect) {
+          await cdp.send('Input.dispatchMouseEvent', {
+            type: 'mouseMoved',
+            x: reHoverRect.x,
+            y: reHoverRect.y,
+            button: 'none',
+          });
+          await sleep(60);
+        }
+        await cdp.evalJson(`document.querySelector('.nav-item[data-view="shiny-text"]')?.click()`);
+        await cdp.waitFor(`Boolean(document.querySelector('#view-shiny-text.active'))`, 10000);
+        await sleep(150);
+        await cdp.evalJson(`window.__vbRafCount = 0`);
+        await sleep(250);
+        const dockIdleTicks = await cdp.evalJson(`window.__vbRafCount`);
+        if (dockIdleTicks !== 0) {
+          dockIssues.push(`rAF did not idle after leaving magnification-dock (idleTicks=${dockIdleTicks}, expected 0)`);
+        }
+
+        // Verify Code tab (>500 chars, <style>, <script>, 0 stubs)
+        const dockRaw = await cdp.evalJson(`(() => {
+          const c = document.querySelector('#view-magnification-dock [data-panel="code"] pre code') || document.querySelector('#code-dock');
+          return c?.dataset.raw || '';
+        })()`);
+        if (dockRaw.length <= 500) dockIssues.push(`code raw.length=${dockRaw.length} (expected >500)`);
+        if (!dockRaw.includes('<style>')) dockIssues.push('code missing <style>');
+        if (!dockRaw.includes('<script>')) dockIssues.push('code missing <script>');
+        for (const stub of STUB_PATTERNS) {
+          if (dockRaw.includes(stub)) dockIssues.push(`code contains stub "${stub}"`);
+        }
+      }
+
+      const dockErrs = errorEvents.slice(dockErrStart);
+      if (dockErrs.length > 0) {
+        dockIssues.push(dockErrs.map((e) => `[${e.kind}] ${e.message}`).join('; '));
+      }
+
+      assertCheck(
+        dockIssues.length === 0,
+        'live:magnification-dock-revamp',
+        dockIssues.join(' | '),
+        `${dockSetup.btnCount || 0} tiles, Hardware/Glass/Obsidian pills OK, magnification & keyboard OK at 1280 & 375, rAF idle=0, code >500 chars`
+      );
+    }
+
+    // 7. Mobile Responsiveness & UI/UX Polish CDP checks (320x640, 375x812, 412x915)
     currentPhase = 'mobile-responsive';
     await cdp.evalJson(`document.querySelector('.nav-item[data-view="vu-meter"]')?.click()`);
     await cdp.waitFor(`Boolean(document.querySelector('#view-vu-meter.active'))`, 10000);
@@ -1421,17 +2037,28 @@ async function runBrowserChecks(REGISTRY, ORDER) {
         const sw = document.documentElement.scrollWidth;
         const topLeft = document.querySelector('.top-left')?.getBoundingClientRect();
         const topRight = document.querySelector('.top-right')?.getBoundingClientRect();
-        const search = document.querySelector('.search-input')?.getBoundingClientRect();
+        const searchEl = document.getElementById('search-input') || document.querySelector('.search-input');
+        const search = searchEl?.getBoundingClientRect();
+        const searchPlaceholder = searchEl?.getAttribute('placeholder') || '';
         const brandEl = document.querySelector('.topbar .brand-logo, .topbar .brand-mark');
         const brandRect = brandEl?.getBoundingClientRect();
         const brandCs = brandEl ? getComputedStyle(brandEl) : null;
         const brandImgOk = !brandEl || brandEl.tagName !== 'IMG' || (brandEl.complete && brandEl.naturalWidth > 0);
+        const soundBtn = document.getElementById('vb-sound');
+        const soundIco = soundBtn?.querySelector('.btn-switch-ico, svg');
+        const soundIcoRect = soundIco?.getBoundingClientRect();
+        const soundIcoCs = soundIco ? getComputedStyle(soundIco) : null;
+        const tabTrackRect = document.querySelector('.view.active .tab-track')?.getBoundingClientRect();
+        const stageToolsRect = document.querySelector('.view.active .stage-tools')?.getBoundingClientRect();
+        const aiBtn = document.querySelector('.view.active .ai-copy-btn');
+        const aiBtnRect = aiBtn?.getBoundingClientRect();
+        const aiVisibleText = aiBtn ? aiBtn.innerText.trim() : '';
         return {
           innerWidth: iw,
           scrollWidth: sw,
           topLeft: topLeft ? { left: topLeft.left, right: topLeft.right, width: topLeft.width } : null,
           topRight: topRight ? { left: topRight.left, right: topRight.right, width: topRight.width } : null,
-          search: search ? { left: search.left, right: search.right, width: search.width } : null,
+          search: search ? { left: search.left, right: search.right, width: search.width, placeholder: searchPlaceholder } : null,
           brand: brandRect && brandCs ? {
             left: brandRect.left,
             right: brandRect.right,
@@ -1442,6 +2069,17 @@ async function runBrowserChecks(REGISTRY, ORDER) {
             opacity: parseFloat(brandCs.opacity),
             imgOk: brandImgOk,
           } : null,
+          soundIco: soundIcoRect && soundIcoCs ? {
+            width: soundIcoRect.width,
+            height: soundIcoRect.height,
+            display: soundIcoCs.display,
+            visibility: soundIcoCs.visibility,
+            opacity: parseFloat(soundIcoCs.opacity),
+          } : null,
+          tabTrackH: tabTrackRect ? tabTrackRect.height : null,
+          stageToolsH: stageToolsRect && stageToolsRect.width > 0 ? stageToolsRect.height : null,
+          aiBtnH: aiBtnRect ? aiBtnRect.height : null,
+          aiVisibleText,
         };
       })()`);
 
@@ -1463,6 +2101,11 @@ async function runBrowserChecks(REGISTRY, ORDER) {
         if (probe.search.width < 60) {
           issues.push(`.search-input too narrow: width=${probe.search.width.toFixed(1)} < 60`);
         }
+        if (vp.width === 375 || vp.width === 412) {
+          if (!probe.search.placeholder || probe.search.placeholder.length > 12) {
+            issues.push(`#search-input placeholder "${probe.search.placeholder}" len=${probe.search.placeholder.length} (expected 1..12 chars)`);
+          }
+        }
       }
       if (!probe.brand) {
         issues.push('missing .topbar .brand-logo / .brand-mark');
@@ -1476,15 +2119,45 @@ async function runBrowserChecks(REGISTRY, ORDER) {
         }
       }
 
+      if (vp.width === 375 || vp.width === 412) {
+        if (!probe.soundIco) {
+          issues.push('#vb-sound missing visible SVG icon (.btn-switch-ico or svg)');
+        } else {
+          const icoVisible =
+            probe.soundIco.display !== 'none' &&
+            probe.soundIco.visibility !== 'hidden' &&
+            probe.soundIco.opacity > 0 &&
+            probe.soundIco.width > 0 &&
+            probe.soundIco.height > 0;
+          if (!icoVisible) {
+            issues.push(`#vb-sound icon not visible: ${JSON.stringify(probe.soundIco)}`);
+          }
+        }
+        if (probe.tabTrackH === null || probe.aiBtnH === null) {
+          issues.push(`missing mobile toolbar elements (tabTrackH=${probe.tabTrackH}, aiBtnH=${probe.aiBtnH})`);
+        } else {
+          const diffTab = Math.abs(probe.tabTrackH - probe.aiBtnH);
+          if (diffTab > 2) {
+            issues.push(`.tab-track height (${probe.tabTrackH.toFixed(1)}px) vs .ai-copy-btn height (${probe.aiBtnH.toFixed(1)}px) mismatch > 2px`);
+          }
+          if (probe.stageToolsH !== null && Math.abs(probe.stageToolsH - probe.aiBtnH) > 2) {
+            issues.push(`.stage-tools height (${probe.stageToolsH.toFixed(1)}px) vs .ai-copy-btn height (${probe.aiBtnH.toFixed(1)}px) mismatch > 2px`);
+          }
+        }
+        if (!probe.aiVisibleText || !/AI/i.test(probe.aiVisibleText)) {
+          issues.push(`.ai-copy-btn missing visible AI label text (got "${probe.aiVisibleText}")`);
+        }
+      }
+
       assertCheck(
         issues.length === 0,
         `live:mobile-layout-${vp.width}x${vp.height}`,
         issues.join(' | '),
-        `sw=${probe.scrollWidth}/${probe.innerWidth}, topLeft.r=${probe.topLeft?.right.toFixed(0)}<=topRight.l=${probe.topRight?.left.toFixed(0)}, search.w=${probe.search?.width.toFixed(0)}, brand.w=${probe.brand?.width.toFixed(0)}`
+        `sw=${probe.scrollWidth}/${probe.innerWidth}, topLeft.r=${probe.topLeft?.right.toFixed(0)}<=topRight.l=${probe.topRight?.left.toFixed(0)}, search.w=${probe.search?.width.toFixed(0)} ("${probe.search?.placeholder}"), toolbar=${probe.tabTrackH?.toFixed(0)}px/${probe.aiBtnH?.toFixed(0)}px ("${probe.aiVisibleText}")`
       );
     }
 
-    // 7b. At 375x812, check 12 representative tactile & wide components for 0 horizontal overflow
+    // 7b. At 375x812, check all 16 representative tactile, wide & new components for 0 horizontal overflow
     currentPhase = 'mobile-375-components';
     await setViewport(cdp, 375, 812, { mobile: true, waitMs: 150 });
     const mobileCompOverflows = [];
